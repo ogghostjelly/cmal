@@ -8,7 +8,7 @@ stdenv.mkDerivation {
     buildInputs = [ readline ];
 
     buildPhase =''
-        $CC $(pkg-config --cflags --libs readline) main.c -o main 
+        $CC $(pkg-config --cflags --libs readline) step0_repl.c -o main 
     '';
     
     installPhase = ''
