@@ -1,0 +1,124 @@
+#include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
+#include <assert.h>
+#include "reader.h"
+#include "types.h"
+
+// [x] string
+// [ ] keyword
+// [ ] boolean
+// [ ] integer
+// [ ] floating
+// [ ] list
+// [ ] vector
+// [ ] symbol
+
+Reader Reader_new(const char *data) {
+  Reader reader = {data, {0, 0}};
+  printf("create reader: %s\n", reader.data);
+  printf("create reader: %ld\n", reader.loc.byte_offset);
+  return reader;
+}
+
+char peek(Reader *reader) {
+  assert(reader->loc.byte_offset < strlen(reader->data));
+  return *(reader->data + sizeof(char) * reader->loc.byte_offset);
+}
+
+char next(Reader *reader) {
+  char token = peek(reader);
+  reader->loc.byte_offset += 1;
+  return token;
+}
+
+bool take(Reader *reader, char ch) {
+  char token = peek(reader);
+  if (token != ch) {
+    return false;
+  }
+  next(reader);
+  return true;
+}
+
+void skip_any_whitespace(Reader *reader) {
+  int i = 0;
+
+  while (true) {
+    assert(i++ < 8192 /* Max loop size exceeded */);
+
+    switch (peek(reader)) {
+    case ' ':
+      next(reader);
+      break;
+    case '\n':
+      next(reader);
+      break;
+    case '\t':
+      next(reader);
+      break;
+    case '\r':
+      next(reader);
+      break;
+    default:
+      return;
+    }
+  }
+}
+
+Result read_seq(Reader *reader, char open, char close, List *list) {
+  if (!take(reader, open)) {
+    return OK_MISSING;
+  }
+
+  skip_any_whitespace(reader);
+
+  // TODO
+}
+
+Result read_symbol(Reader *reader) {}
+
+Result read_keyword(Reader *reader) {}
+
+Result read_string(Reader *reader, String *string) {
+  if (!take(reader, '"')) {
+    return OK_MISSING;
+  }
+
+  int i = 0;
+
+  while (true) {
+    assert(i++ < 8192 /* Max loop size exceeded */);
+
+    char token = next(reader);
+    switch (token) {
+    case '\0':
+      return ERR_EXPECTED_QUOTE;
+    case '"':
+      return OK;
+    case '\\':
+      switch (next(reader)) {
+      case '\\':
+        String_push(string, '\\');
+        break;
+      case '"':
+        String_push(string, '"');
+        break;
+      case 'n':
+        String_push(string, '\n');
+        break;
+      case 't':
+        String_push(string, '\t');
+        break;
+      case 'r':
+        String_push(string, '\r');
+        break;
+      default:
+        return ERR_INVALID_ESCAPE_SEQUENCE;
+      }
+      break;
+    default:
+      String_push(string, token);
+    }
+  }
+}

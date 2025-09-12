@@ -1,11 +1,10 @@
-#include <stdio.h>
 #include <stdlib.h>
+#include <stdio.h>
+#include <stdbool.h>
 #include <readline/readline.h>
 #include <readline/history.h>
-
-#define TRUE 1
-#define FALSE 0
-#define BOOL char
+#include "types.h"
+#include "reader.h"
 
 const char *READ(const char *x) { return x; }
 const char *EVAL(const char *x) { return x; }
@@ -15,9 +14,14 @@ const char *rep(const char *x) { return PRINT(EVAL(READ(x))); }
 int main() {
   using_history();
 
-  while (TRUE) {
-    const char *inp = readline("user> ");
+  while (true) {
+    char *inp = readline("user> ");
     add_history(inp);
+    Reader reader = Reader_new(inp);
+    String string = String_new(8);
+    Result res = read_string(&reader, &string);
+    printf("res: %d\n", res);
+    printf("%s\n", String_c_str(&string));
     rep(inp);
     free(inp);
   }
