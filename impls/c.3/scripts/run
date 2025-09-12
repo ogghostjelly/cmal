@@ -1,0 +1,4 @@
+#!/bin/bash
+set -e
+nix-build -Q
+./result/bin/main
