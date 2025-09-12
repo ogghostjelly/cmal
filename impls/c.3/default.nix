@@ -1,3 +1,4 @@
+{ step ? "A_mal" }:
 with import <nixpkgs> {};
 
 stdenv.mkDerivation {
@@ -8,7 +9,7 @@ stdenv.mkDerivation {
     buildInputs = [ readline ];
 
     buildPhase =''
-        $CC $(pkg-config --cflags --libs readline) step0_repl.c -o main 
+        $CC $(pkg-config --cflags --libs readline) step${step}.c -o main 
     '';
     
     installPhase = ''

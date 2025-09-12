@@ -1,4 +1,5 @@
 #!/bin/bash
 set -e
-nix-build -Q
-./result/bin/main
+export STEP="1_read_print"
+nix-build -Q --arg step "\"$STEP\""
+./result/bin/main $@
