@@ -1,5 +1,9 @@
-#ifndef MAL_TYPES
-#define MAL_TYPES
+#ifndef MAL_TYPES_H
+#define MAL_TYPES_H 1
+
+#include "intern.h"
+#include "heap_string.h"
+#include "config.h"
 
 typedef enum MalValTag { string, symbol } MalValTag;
 
@@ -10,18 +14,6 @@ typedef struct Location {
   unsigned int col;
   size_t byte_offset;
 } Location;
-
-typedef struct String {
-  char *ptr;
-  size_t len;
-  size_t capacity;
-} String;
-
-String String_new(size_t capacity);
-
-void String_push(String *string, char value);
-
-const char *String_c_str(String *string);
 
 typedef struct List {
   MalVal *ptr;
@@ -39,8 +31,8 @@ void List_push(List *list, MalVal value);
 
 typedef union MalValData {
   String string;
-  char *symbol;
-  char *keyword;
+  InternString *symbol;
+  InternString *keyword;
   bool boolean;
   int integer;
   double floating;

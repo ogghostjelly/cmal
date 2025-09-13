@@ -14,8 +14,8 @@
 // [ ] vector
 // [ ] symbol
 
-Reader Reader_new(const char *data) {
-  Reader reader = {data, {0, 0}};
+Reader Reader_new(Intern *intern, const char *data) {
+  Reader reader = {intern, data, {0, 0}};
   printf("create reader: %s\n", reader.data);
   printf("create reader: %ld\n", reader.loc.byte_offset);
   return reader;
@@ -28,6 +28,12 @@ char peek(Reader *reader) {
 
 char next(Reader *reader) {
   char token = peek(reader);
+  if (token == '\n') {
+    reader->loc.line += 1;
+    reader->loc.col = 0;
+  } else {
+    reader->loc.col += 1;
+  }
   reader->loc.byte_offset += 1;
   return token;
 }
@@ -45,7 +51,7 @@ void skip_any_whitespace(Reader *reader) {
   int i = 0;
 
   while (true) {
-    assert(i++ < 8192 /* Max loop size exceeded */);
+    assert(i++ < MAX_LOOP_SIZE /* Max loop size exceeded */);
 
     switch (peek(reader)) {
     case ' ':
@@ -88,7 +94,7 @@ Result read_string(Reader *reader, String *string) {
   int i = 0;
 
   while (true) {
-    assert(i++ < 8192 /* Max loop size exceeded */);
+    assert(i++ < MAX_LOOP_SIZE /* Max loop size exceeded */);
 
     char token = next(reader);
     switch (token) {

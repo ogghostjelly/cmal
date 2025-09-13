@@ -10,10 +10,11 @@ typedef enum Result {
 } Result;
 
 typedef struct Reader {
+  Intern *intern;
   const char *data;
   Location loc;
 } Reader;
 
-Reader Reader_new(const char *data);
+Reader Reader_new(Intern *intern, const char *data);
 
 Result read_string(Reader *reader, String *string);

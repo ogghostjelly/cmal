@@ -1,0 +1,1 @@
+const unsigned int MAX_LOOP_SIZE = 8192;
