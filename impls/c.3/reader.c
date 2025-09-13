@@ -6,13 +6,14 @@
 #include "types.h"
 
 // [x] string
-// [ ] keyword
-// [ ] boolean
+// [x] keyword
+// [x] symbol
+// [x] boolean
 // [ ] integer
 // [ ] floating
 // [ ] list
 // [ ] vector
-// [ ] symbol
+// [ ] map
 
 Reader Reader_new(Intern *intern, const char *data) {
   Reader reader = {intern, data, {0, 0}};
@@ -22,7 +23,7 @@ Reader Reader_new(Intern *intern, const char *data) {
 }
 
 char peek(Reader *reader) {
-  assert(reader->loc.byte_offset < strlen(reader->data));
+  assert(reader->loc.byte_offset <= strlen(reader->data));
   return *(reader->data + sizeof(char) * reader->loc.byte_offset);
 }
 
@@ -38,6 +39,12 @@ char next(Reader *reader) {
   return token;
 }
 
+void skip(Reader *reader, size_t len) {
+  for (int i = 0; i < len; i++) {
+    next(reader);
+  }
+}
+
 bool take(Reader *reader, char ch) {
   char token = peek(reader);
   if (token != ch) {
@@ -47,28 +54,27 @@ bool take(Reader *reader, char ch) {
   return true;
 }
 
+bool is_whitespace(char ch) {
+  switch (ch) {
+  case ' ':
+    return true;
+  case '\n':
+    return true;
+  case '\t':
+    return true;
+  case '\r':
+    return true;
+  default:
+    return false;
+  }
+}
+
 void skip_any_whitespace(Reader *reader) {
   int i = 0;
 
-  while (true) {
+  while (is_whitespace(peek(reader))) {
     assert(i++ < MAX_LOOP_SIZE /* Max loop size exceeded */);
-
-    switch (peek(reader)) {
-    case ' ':
-      next(reader);
-      break;
-    case '\n':
-      next(reader);
-      break;
-    case '\t':
-      next(reader);
-      break;
-    case '\r':
-      next(reader);
-      break;
-    default:
-      return;
-    }
+    next(reader);
   }
 }
 
@@ -82,9 +88,39 @@ Result read_seq(Reader *reader, char open, char close, List *list) {
   // TODO
 }
 
-Result read_symbol(Reader *reader) {}
+StringSlice read_symbol_like(Reader *reader) {
+  char *ptr = reader->data + sizeof(char) * reader->loc.byte_offset;
+  int len = 0;
+  while (!is_whitespace(peek(reader)) && peek(reader) != '\0') {
+    assert(len++ < MAX_LOOP_SIZE /* Max loop size exceeded */);
+    next(reader);
+  }
 
-Result read_keyword(Reader *reader) {}
+  return StringSlice_new(ptr, len);
+}
+
+MalVal read_ident(Reader *reader) {
+  StringSlice slice = read_symbol_like(reader);
+
+  if (*slice.ptr == ':') {
+    slice.ptr += sizeof(char); // Skip the ':'
+    MalValData data;
+    data.keyword = intern(reader->intern, slice);
+    return MalVal_new(keyword, data, reader->loc);
+  } else if (StringSlice_eq(slice, "true")) {
+    MalValData data;
+    data.boolean = true;
+    return MalVal_new(boolean, data, reader->loc);
+  } else if (StringSlice_eq(slice, "false")) {
+    MalValData data;
+    data.boolean = false;
+    return MalVal_new(boolean, data, reader->loc);
+  } else {
+    MalValData data;
+    data.symbol = intern(reader->intern, slice);
+    return MalVal_new(symbol, data, reader->loc);
+  }
+}
 
 Result read_string(Reader *reader, String *string) {
   if (!take(reader, '"')) {

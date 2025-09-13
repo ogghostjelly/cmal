@@ -18,3 +18,4 @@ typedef struct Reader {
 Reader Reader_new(Intern *intern, const char *data);
 
 Result read_string(Reader *reader, String *string);
+MalVal read_ident(Reader *reader);

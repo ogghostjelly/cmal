@@ -2,6 +2,7 @@
 #define HEAP_STRING_H
 
 #include <stdlib.h>
+#include <stdbool.h>
 
 typedef struct String {
   char *ptr;
@@ -23,5 +24,7 @@ const char *String_c_str(String *string);
 void String_push_slice(String *string, StringSlice slice);
 
 StringSlice StringSlice_from_c_str(char *ptr);
+StringSlice StringSlice_new(char *ptr, size_t len);
+bool StringSlice_eq(StringSlice slice, char *value);
 
 #endif // HEAP_STRING_H

@@ -6,6 +6,14 @@
 #include "intern.h"
 #include <stdlib.h>
 
+MalVal MalVal_new(MalValTag tag, MalValData data, Location loc) {
+  MalVal value;
+  value.data = data;
+  value.loc = loc;
+  value.tag = tag;
+  return value;
+}
+
 List List_new(size_t capacity) {
   List list = {NULL, 0, capacity};
   return list;

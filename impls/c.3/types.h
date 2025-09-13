@@ -5,7 +5,16 @@
 #include "heap_string.h"
 #include "config.h"
 
-typedef enum MalValTag { string, symbol } MalValTag;
+typedef enum MalValTag {
+  string,
+  symbol,
+  keyword,
+  boolean,
+  integer,
+  floating,
+  list,
+  vector,
+} MalValTag;
 
 typedef struct MalVal MalVal;
 
@@ -57,5 +66,7 @@ struct MalVal {
   MalValTag tag;
   MalValData data;
 };
+
+MalVal MalVal_new(MalValTag tag, MalValData data, Location loc);
 
 #endif // MAL_TYPES

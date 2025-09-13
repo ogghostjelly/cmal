@@ -1,11 +1,12 @@
 #include "heap_string.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include "config.h"
 #include <assert.h>
 #include <string.h>
+#include <stdbool.h>
 
 String String_new(size_t capacity) {
-  assert(capacity != 0);
   String string = {NULL, 0, capacity};
   return string;
 }
@@ -21,8 +22,27 @@ const char *String_c_str(String *string) {
 }
 
 StringSlice StringSlice_from_c_str(char *ptr) {
-  StringSlice slice = {ptr, strlen(ptr)};
+  return StringSlice_new(ptr, strlen(ptr));
+}
+
+StringSlice StringSlice_new(char *ptr, size_t len) {
+  StringSlice slice = {ptr, len};
   return slice;
+}
+
+bool StringSlice_eq(StringSlice slice, char *value) {
+  assert(slice.len < MAX_LOOP_SIZE);
+  for (int i = 0; i < slice.len; i++) {
+    char *a = slice.ptr + i * sizeof(char);
+    char *b = value + i * sizeof(char);
+
+    if (*a != *b) {
+      return false;
+    } else if (*b == '\0') {
+      return false;
+    }
+  }
+  return true;
 }
 
 void String_push_slice(String *string, StringSlice slice) {
