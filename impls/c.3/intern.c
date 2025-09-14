@@ -1,93 +1,172 @@
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include <string.h>
-#include <assert.h>
 #include "intern.h"
-#include "heap_string.h"
+#include "assert.h"
 #include "config.h"
+#include "murmur3.h"
 
-Intern Intern_new() {
-  Intern intern = {NULL};
+Intern intern_construct(const size_t len) {
+  Intern intern;
+  intern.arr = malloc(len * sizeof(InternString *));
+  for (int i = 0; i < len; i++) {
+    intern.arr[i] = NULL;
+  }
+  intern.capacity = len;
+
+  // Generate a seed from `rand()` and
+  // randomize it more by passing it to murmur hash
+  // TODO: rand() is not secure, use a better random function
+  int r = rand();
+  intern.seed = murmur3_64((char *)(&r), 4, intern.seed);
+
   return intern;
 }
 
-unsigned int Intern_len(Intern *intern) {
-  InternNode *ptr = intern->ptr;
-  int len = 0;
-  while (ptr != NULL) {
-    assert(len < MAX_LOOP_SIZE /* Max loop size exceeded */);
-    len += 1;
-    ptr = ptr->next;
+Intern intern_new() { return intern_construct(16); }
+
+bool slicecmp(char *cstr, char *slice, const size_t slicelen) {
+  printf("slicecmp\n");
+  assert(slicelen < MAX_LOOP_SIZE);
+
+  for (int i = 0; i < slicelen; i++) {
+    if (*cstr != *slice) {
+      return false;
+    }
+    cstr += sizeof(char);
+    slice += sizeof(char);
   }
-  return len;
+
+  return *cstr == '\0';
 }
 
-InternNode *find(InternNode *node, unsigned int hash) {
-  if (node == NULL) {
-    return NULL;
+uint32_t hash_key(Intern *this, char *key, const size_t len) {
+  return murmur3_64(key, len, this->seed) % this->capacity;
+}
+
+InternString **get(Intern *this, uint32_t hash, char *key,
+                   const size_t keylen) {
+  printf("get: hash: %d, key: %s, len: %d\n", hash, key, keylen);
+
+  for (int i = 0; i < this->capacity; i++) {
+    size_t index = (hash + i) % this->capacity;
+    InternString **bucket_ptr = &this->arr[index];
+    InternString *bucket = *bucket_ptr;
+    printf("bucket: %p\n", bucket);
+    if (bucket == NULL || slicecmp(bucket->key, key, keylen)) {
+      return bucket_ptr; // Bucket found!
+    } else if (bucket->hash != hash) {
+      break; // No space left!
+    }
   }
 
-  if (hash == node->hash) {
-    return node;
-  } else if (node->next != NULL) {
-    return find(node->next, hash);
+  return NULL;
+}
+
+void reallocate(Intern *this, const size_t new_len);
+
+/// Find an unoccupied bucket or reallocate until there is one.
+InternString **get_or_reallocate(Intern *this, uint32_t hash, char *key,
+                                 const size_t keylen) {
+  assert(hash_key(this, key, keylen) == hash);
+  InternString **bucket_ptr;
+
+  int i = 0;
+  while (true) {
+    assert(i++ < MAX_LOOP_SIZE);
+    printf("finding bucket...\n");
+    bucket_ptr = get(this, hash, key, keylen);
+    if (bucket_ptr != NULL) {
+      break;
+    }
+    printf("no space reallocating...\n");
+    reallocate(this, this->capacity * 2);
+  }
+
+  assert(bucket_ptr != NULL);
+  return bucket_ptr;
+}
+
+void reallocate(Intern *this, const size_t new_len) {
+  assert(this->capacity < MAX_LOOP_SIZE);
+
+  printf("reallocate: intern_construct %d\n", new_len);
+  Intern new_intern = intern_construct(new_len);
+
+  for (int i = 0; i < this->capacity; i++) {
+    InternString *bucket = this->arr[i];
+    if (bucket == NULL) {
+      continue;
+    }
+
+    int hash = hash_key(&new_intern, bucket->key, bucket->len);
+    InternString **new_bucket =
+        get_or_reallocate(&new_intern, hash, bucket->key, bucket->len);
+    *new_bucket = bucket;
+  }
+
+  *this = new_intern;
+}
+
+void debug_print(Intern *this) {
+  printf("{");
+  bool draw_separator = false;
+  for (int i = 0; i < this->capacity; i++) {
+    if (this->arr[i] == NULL) {
+      continue;
+    }
+
+    if (draw_separator) {
+      printf(", ");
+    } else {
+      draw_separator = true;
+    }
+
+    if (this->arr[i] != NULL) {
+      printf("%s", this->arr[i]->key);
+    }
+  }
+  printf("}\n");
+  /*for (int i = 0; i < this->len; i++) {
+    if (this->arr[i] != NULL) {
+      printf("buck (%d): %d\n", i, this->arr[i]->hash);
+    } else {
+      printf("buck (%d): %p\n", i, this->arr[i]);
+    }
+  }*/
+}
+
+InternString *intern(Intern *this, char *key, const size_t keylen) {
+  printf("intern: %s\n", key);
+  uint32_t hash = hash_key(this, key, keylen);
+  printf("hashed: %d\n", hash);
+  InternString **bucket_ptr = get_or_reallocate(this, hash, key, keylen);
+  printf("get/realloc\n");
+
+  if (*bucket_ptr == NULL) {
+    printf("filling bucket\n");
+    // If the bucket is empty, then allocate one with the given string.
+    *bucket_ptr = malloc(sizeof(InternString));
+    InternString *bucket = *bucket_ptr;
+    bucket->hash = hash;
+
+    bucket->key = malloc(sizeof(char) * keylen + 1);
+    memcpy(bucket->key, key, keylen);
+    char *end = bucket->key + sizeof(char) * keylen;
+    *end = '\0';
+    printf("filled:%s\n", bucket->key);
+
+    bucket->len = keylen;
+    bucket->ref_count = 1;
+    debug_print(this);
+    return bucket;
   } else {
-    return NULL;
-  }
-}
-
-InternString InternString_new(String string) {
-  InternString s = {string, 1};
-  return s;
-}
-
-InternNode *Node_new(String string, unsigned int hash) {
-  InternNode *node = malloc(sizeof(InternNode));
-  node->hash = hash;
-  node->next = NULL;
-  node->value = InternString_new(string);
-  return node;
-}
-
-InternNode *Node_push(InternNode **node, String string, unsigned int hash) {
-  printf("push %p\n", node);
-  if (*node == NULL) {
-    printf("new_node\n");
-    *node = Node_new(string, hash);
-    return *node;
-  } else {
-    printf("next_push\n");
-    return Node_push(&(*node)->next, string, hash);
-  }
-}
-
-unsigned int calculate_hash(StringSlice string) {
-  assert(string.len < MAX_LOOP_SIZE);
-
-  unsigned int hash = 1;
-  for (int i = 0; i < string.len; i++) {
-    char *ch = string.ptr + i * sizeof(char);
-    hash *= *ch;
-  }
-  printf("hash: %d\n", hash);
-  return hash;
-}
-
-InternString *intern(Intern *intern, StringSlice string) {
-  printf("intern: find\n");
-  unsigned int hash = calculate_hash(string);
-  InternNode *node = find(intern->ptr, hash);
-  if (node == NULL) {
-    printf("null: String_new\n");
-    String s = String_new(string.len);
-    printf("String_push_str\n");
-    String_push_slice(&s, string);
-    printf("Node_push\n");
-    InternNode *node = Node_push(&intern->ptr, s, hash);
-    return &node->value;
-  } else {
-    printf("some: ref_count += 1\n");
-    node->value.ref_count += 1;
-    return &node->value;
+    printf("returning bucket\n");
+    // If the bucket is not empty,
+    // then just return the existing interned string.
+    InternString *bucket = *bucket_ptr;
+    bucket->ref_count += 1;
+    debug_print(this);
+    return bucket;
   }
 }

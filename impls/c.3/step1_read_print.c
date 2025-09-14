@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <readline/readline.h>
 #include <readline/history.h>
+#include <assert.h>
 #include "types.h"
 #include "reader.h"
 
@@ -14,7 +15,7 @@ const char *rep(const char *x) { return PRINT(EVAL(READ(x))); }
 int main() {
   using_history();
 
-  Intern interner = Intern_new();
+  Intern interner = intern_construct(16);
 
   while (true) {
     char *inp = readline("user> ");

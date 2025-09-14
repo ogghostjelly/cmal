@@ -1,29 +1,19 @@
-#ifndef INTERN_H
-#define INTERN_H
-
-#include "heap_string.h"
+#include <stdint.h>
 
 typedef struct InternString {
-  String string;
-  unsigned int ref_count;
+  uint32_t hash;
+  char *key;
+  size_t len;
+  size_t ref_count;
 } InternString;
 
-typedef struct InternNode InternNode;
-
-struct InternNode {
-  unsigned int hash;
-  InternString value;
-  InternNode *next;
-};
-
 typedef struct Intern {
-  InternNode *ptr;
+  InternString **arr;
+  size_t capacity;
+  uint32_t seed;
 } Intern;
 
-InternString *intern(Intern *intern, StringSlice string);
+Intern intern_new();
+Intern intern_construct(const size_t len);
 
-Intern Intern_new();
-
-unsigned int Intern_len(Intern *intern);
-
-#endif // INTERN_H
+InternString *intern(Intern *this, char *key, const size_t keylen);

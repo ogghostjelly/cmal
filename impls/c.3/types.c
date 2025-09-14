@@ -3,7 +3,6 @@
 #include <stdbool.h>
 #include <assert.h>
 #include "types.h"
-#include "intern.h"
 #include <stdlib.h>
 
 MalVal MalVal_new(MalValTag tag, MalValData data, Location loc) {

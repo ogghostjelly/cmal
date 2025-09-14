@@ -103,9 +103,12 @@ MalVal read_ident(Reader *reader) {
   StringSlice slice = read_symbol_like(reader);
 
   if (*slice.ptr == ':') {
-    slice.ptr += sizeof(char); // Skip the ':'
+    // Skip the ':'
+    slice.ptr += sizeof(char);
+    slice.len -= 1;
+
     MalValData data;
-    data.keyword = intern(reader->intern, slice);
+    data.keyword = intern(reader->intern, slice.ptr, slice.len);
     return MalVal_new(keyword, data, reader->loc);
   } else if (StringSlice_eq(slice, "true")) {
     MalValData data;
@@ -117,7 +120,7 @@ MalVal read_ident(Reader *reader) {
     return MalVal_new(boolean, data, reader->loc);
   } else {
     MalValData data;
-    data.symbol = intern(reader->intern, slice);
+    data.symbol = intern(reader->intern, slice.ptr, slice.len);
     return MalVal_new(symbol, data, reader->loc);
   }
 }
