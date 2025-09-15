@@ -21,8 +21,18 @@ int main() {
     char *inp = readline("user> ");
     add_history(inp);
     Reader reader = Reader_new(&interner, inp);
-    MalVal value = read_ident(&reader);
-    printf("> %d\n", value.tag);
+    MalVal value;
+    Result res = read_ident(&reader, &value);
+    if (res == OK) {
+      printf("> %s\n", mal_type_name(value.tag));
+      if (value.tag == floating) {
+        printf("> %d\n", value.data.floating);
+      } else if (value.tag == integer) {
+        printf("> %d\n", value.data.integer);
+      }
+    } else {
+      printf("err: %d\n", res);
+    }
     rep(inp);
     free(inp);
   }

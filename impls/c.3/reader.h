@@ -3,10 +3,12 @@
 #define BUFFER_SIZE 256
 
 typedef enum Result {
-  OK_MISSING,
   OK,
+  ERR,
+  OK_MISSING,
   ERR_INVALID_ESCAPE_SEQUENCE,
-  ERR_EXPECTED_QUOTE
+  ERR_EXPECTED_QUOTE,
+  ERR_PARSE_NUMBER,
 } Result;
 
 typedef struct Reader {
@@ -18,4 +20,4 @@ typedef struct Reader {
 Reader Reader_new(Intern *intern, const char *data);
 
 Result read_string(Reader *reader, String *string);
-MalVal read_ident(Reader *reader);
+Result read_ident(Reader *reader, MalVal *value);

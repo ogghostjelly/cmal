@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include <assert.h>
+#include <ctype.h>
 #include "reader.h"
 #include "types.h"
 
@@ -57,15 +58,30 @@ bool take(Reader *reader, char ch) {
 bool is_whitespace(char ch) {
   switch (ch) {
   case ' ':
-    return true;
   case '\n':
-    return true;
   case '\t':
-    return true;
   case '\r':
     return true;
   default:
     return false;
+  }
+}
+
+bool is_symbol_like(char ch) {
+  if (is_whitespace(ch)) {
+    return false;
+  }
+
+  switch (ch) {
+  case '(':
+  case ')':
+  case ']':
+  case '[':
+  case '{':
+  case '}':
+    return false;
+  default:
+    return true;
   }
 }
 
@@ -91,7 +107,7 @@ Result read_seq(Reader *reader, char open, char close, List *list) {
 StringSlice read_symbol_like(Reader *reader) {
   char *ptr = reader->data + sizeof(char) * reader->loc.byte_offset;
   int len = 0;
-  while (!is_whitespace(peek(reader)) && peek(reader) != '\0') {
+  while (is_symbol_like(peek(reader)) && peek(reader) != '\0') {
     assert(len++ < MAX_LOOP_SIZE /* Max loop size exceeded */);
     next(reader);
   }
@@ -99,29 +115,67 @@ StringSlice read_symbol_like(Reader *reader) {
   return StringSlice_new(ptr, len);
 }
 
-MalVal read_ident(Reader *reader) {
+// Check the the string slice starts with a number or a sign and then a number.
+bool is_num(StringSlice slice) {
+  if (slice.len > 0 && isdigit(slice.ptr[0])) {
+    return true;
+  } else if (slice.len > 1) {
+    if (slice.ptr[0] != '-' && slice.ptr[0] != '+' && slice.ptr[0] != '.') {
+      return false;
+    }
+
+    return isdigit(slice.ptr[1]);
+  } else {
+    return false;
+  }
+}
+
+Result read_ident(Reader *reader, MalVal *value) {
   StringSlice slice = read_symbol_like(reader);
 
-  if (*slice.ptr == ':') {
+  if (is_num(slice)) {
+    char *endptr;
+    MalValData data;
+
+    data.integer = strtol(slice.ptr, &endptr, 10);
+    if (endptr != slice.ptr && *endptr != '.') {
+      *value = MalVal_new(integer, data, reader->loc);
+      return OK;
+    }
+
+    data.floating = strtod(slice.ptr, &endptr);
+    printf("%p %p\n", slice.ptr, endptr);
+    printf("\"%s\" %d\n", slice.ptr, data.floating);
+    if (endptr != slice.ptr) {
+      *value = MalVal_new(floating, data, reader->loc);
+      return OK;
+    }
+
+    return ERR_PARSE_NUMBER;
+  } else if (slice.ptr[0] == ':') {
     // Skip the ':'
     slice.ptr += sizeof(char);
     slice.len -= 1;
 
     MalValData data;
     data.keyword = intern(reader->intern, slice.ptr, slice.len);
-    return MalVal_new(keyword, data, reader->loc);
+    *value = MalVal_new(keyword, data, reader->loc);
+    return OK;
   } else if (StringSlice_eq(slice, "true")) {
     MalValData data;
     data.boolean = true;
-    return MalVal_new(boolean, data, reader->loc);
+    *value = MalVal_new(boolean, data, reader->loc);
+    return OK;
   } else if (StringSlice_eq(slice, "false")) {
     MalValData data;
     data.boolean = false;
-    return MalVal_new(boolean, data, reader->loc);
+    *value = MalVal_new(boolean, data, reader->loc);
+    return OK;
   } else {
     MalValData data;
     data.symbol = intern(reader->intern, slice.ptr, slice.len);
-    return MalVal_new(symbol, data, reader->loc);
+    *value = MalVal_new(symbol, data, reader->loc);
+    return OK;
   }
 }
 

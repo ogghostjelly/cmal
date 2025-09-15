@@ -16,6 +16,8 @@ typedef enum MalValTag {
   vector,
 } MalValTag;
 
+const char *mal_type_name(MalValTag tag);
+
 typedef struct MalVal MalVal;
 
 typedef struct Location {
@@ -43,7 +45,7 @@ typedef union MalValData {
   InternString *symbol;
   InternString *keyword;
   bool boolean;
-  int integer;
+  long integer;
   double floating;
   String list;
   Vector vector;

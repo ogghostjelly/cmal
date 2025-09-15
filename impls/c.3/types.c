@@ -5,6 +5,35 @@
 #include "types.h"
 #include <stdlib.h>
 
+const char *mal_type_name(MalValTag tag) {
+  switch (tag) {
+  case string:
+    return "string";
+    break;
+  case symbol:
+    return "symbol";
+    break;
+  case keyword:
+    return "keyword";
+    break;
+  case boolean:
+    return "boolean";
+    break;
+  case integer:
+    return "integer";
+    break;
+  case floating:
+    return "floating";
+    break;
+  case list:
+    return "list";
+    break;
+  case vector:
+    return "vector";
+    break;
+  }
+}
+
 MalVal MalVal_new(MalValTag tag, MalValData data, Location loc) {
   MalVal value;
   value.data = data;
