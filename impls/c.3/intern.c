@@ -26,7 +26,6 @@ Intern intern_construct(const size_t len) {
 Intern intern_new() { return intern_construct(16); }
 
 bool slicecmp(char *cstr, char *slice, const size_t slicelen) {
-  printf("slicecmp\n");
   assert(slicelen < MAX_LOOP_SIZE);
 
   for (int i = 0; i < slicelen; i++) {
@@ -46,13 +45,10 @@ uint32_t hash_key(Intern *this, char *key, const size_t len) {
 
 InternString **get(Intern *this, uint32_t hash, char *key,
                    const size_t keylen) {
-  printf("get: hash: %d, key: %s, len: %d\n", hash, key, keylen);
-
   for (int i = 0; i < this->capacity; i++) {
     size_t index = (hash + i) % this->capacity;
     InternString **bucket_ptr = &this->arr[index];
     InternString *bucket = *bucket_ptr;
-    printf("bucket: %p\n", bucket);
     if (bucket == NULL || slicecmp(bucket->key, key, keylen)) {
       return bucket_ptr; // Bucket found!
     } else if (bucket->hash != hash) {
@@ -74,12 +70,10 @@ InternString **get_or_reallocate(Intern *this, uint32_t hash, char *key,
   int i = 0;
   while (true) {
     assert(i++ < MAX_LOOP_SIZE);
-    printf("finding bucket...\n");
     bucket_ptr = get(this, hash, key, keylen);
     if (bucket_ptr != NULL) {
       break;
     }
-    printf("no space reallocating...\n");
     reallocate(this, this->capacity * 2);
   }
 
@@ -90,7 +84,6 @@ InternString **get_or_reallocate(Intern *this, uint32_t hash, char *key,
 void reallocate(Intern *this, const size_t new_len) {
   assert(this->capacity < MAX_LOOP_SIZE);
 
-  printf("reallocate: intern_construct %d\n", new_len);
   Intern new_intern = intern_construct(new_len);
 
   for (int i = 0; i < this->capacity; i++) {
@@ -108,43 +101,11 @@ void reallocate(Intern *this, const size_t new_len) {
   *this = new_intern;
 }
 
-void debug_print(Intern *this) {
-  printf("{");
-  bool draw_separator = false;
-  for (int i = 0; i < this->capacity; i++) {
-    if (this->arr[i] == NULL) {
-      continue;
-    }
-
-    if (draw_separator) {
-      printf(", ");
-    } else {
-      draw_separator = true;
-    }
-
-    if (this->arr[i] != NULL) {
-      printf("%s", this->arr[i]->key);
-    }
-  }
-  printf("}\n");
-  /*for (int i = 0; i < this->len; i++) {
-    if (this->arr[i] != NULL) {
-      printf("buck (%d): %d\n", i, this->arr[i]->hash);
-    } else {
-      printf("buck (%d): %p\n", i, this->arr[i]);
-    }
-  }*/
-}
-
 InternString *intern(Intern *this, char *key, const size_t keylen) {
-  printf("intern: %s\n", key);
   uint32_t hash = hash_key(this, key, keylen);
-  printf("hashed: %d\n", hash);
   InternString **bucket_ptr = get_or_reallocate(this, hash, key, keylen);
-  printf("get/realloc\n");
 
   if (*bucket_ptr == NULL) {
-    printf("filling bucket\n");
     // If the bucket is empty, then allocate one with the given string.
     *bucket_ptr = malloc(sizeof(InternString));
     InternString *bucket = *bucket_ptr;
@@ -154,19 +115,15 @@ InternString *intern(Intern *this, char *key, const size_t keylen) {
     memcpy(bucket->key, key, keylen);
     char *end = bucket->key + sizeof(char) * keylen;
     *end = '\0';
-    printf("filled:%s\n", bucket->key);
 
     bucket->len = keylen;
     bucket->ref_count = 1;
-    debug_print(this);
     return bucket;
   } else {
-    printf("returning bucket\n");
     // If the bucket is not empty,
     // then just return the existing interned string.
     InternString *bucket = *bucket_ptr;
     bucket->ref_count += 1;
-    debug_print(this);
     return bucket;
   }
 }
