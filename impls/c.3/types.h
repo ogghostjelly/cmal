@@ -6,67 +6,67 @@
 #include "config.h"
 
 typedef enum MalValTag {
-  string,
-  symbol,
-  keyword,
-  boolean,
-  integer,
-  floating,
-  list,
-  vector,
+    string,
+    symbol,
+    keyword,
+    boolean,
+    integer,
+    floating,
+    list,
+    vector,
 } MalValTag;
 
-const char *mal_type_name(MalValTag tag);
+const char* mal_type_name(MalValTag tag);
 
 typedef struct MalVal MalVal;
 
 typedef struct Location {
-  unsigned int line;
-  unsigned int col;
-  size_t byte_offset;
+    unsigned int line;
+    unsigned int col;
+    size_t byte_offset;
 } Location;
 
 typedef struct List {
-  MalVal *ptr;
-  size_t len;
-  size_t capacity;
+    MalVal* ptr;
+    size_t len;
+    size_t capacity;
 } List;
 
 typedef List Vector;
 
 List List_new(size_t capacity);
 
-MalVal *List_get(List *list, size_t index);
+MalVal* List_get(List* list, size_t index);
 
-void List_push(List *list, MalVal value);
+void List_push(List* list, MalVal value);
 
 typedef union MalValData {
-  String string;
-  InternString *symbol;
-  InternString *keyword;
-  bool boolean;
-  long integer;
-  double floating;
-  String list;
-  Vector vector;
+    String string;
+    InternString* symbol;
+    InternString* keyword;
+    bool boolean;
+    long integer;
+    double floating;
+    String list;
+    Vector vector;
 
-  /*Map(Rc<HashMap<MapKey, MalVal>>),
-    Func(Option<String>, fn(&Env, MalArgs) -> MalRet),
-    MalFunc {
-        name: Option<String>,
-        outer: Env,
-        binds: Rc<Vec<String>>,
-        rest_bind: Rc<RestBind>,
-        body: Rc<Vec<MalVal>>,
-        is_macro: bool,
-    },
-    Nil,*/
+    /*Map(Rc<HashMap<MapKey, MalVal>>),
+      Func(Option<String>, fn(&Env, MalArgs) -> MalRet),
+      MalFunc {
+          name: Option<String>,
+          outer: Env,
+          binds: Rc<Vec<String>>,
+          rest_bind: Rc<RestBind>,
+          body: Rc<Vec<MalVal>>,
+          is_macro: bool,
+      },
+      Nil,*/
 } MalValData;
 
 struct MalVal {
-  Location loc;
-  MalValTag tag;
-  MalValData data;
+    Location loc;
+    MalValTag tag;
+    MalValData data;
 };
 
 MalVal MalVal_new(MalValTag tag, MalValData data, Location loc);

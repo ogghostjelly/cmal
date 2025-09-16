@@ -1,19 +1,19 @@
 #include <stdint.h>
 
 typedef struct InternString {
-  uint32_t hash;
-  char *key;
-  size_t len;
-  size_t ref_count;
+    uint32_t hash;
+    char* key;
+    size_t len;
+    size_t ref_count;
 } InternString;
 
 typedef struct Intern {
-  InternString **arr;
-  size_t capacity;
-  uint32_t seed;
+    InternString** arr;
+    size_t capacity;
+    uint32_t seed;
 } Intern;
 
-Intern intern_new();
-Intern intern_construct(const size_t len);
+Intern Intern_new();
+Intern Intern_construct(const size_t len);
 
-InternString *intern(Intern *this, char *key, const size_t keylen);
+InternString* intern(Intern* this, char* key, const size_t keylen);
