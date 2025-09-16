@@ -6,6 +6,9 @@
 #include <string.h>
 #include <stdbool.h>
 
+// TODO: add a `String_reserve(size_t n)` function to ensure that there is at
+// least `n` chars of space in the string.
+
 String String_new(size_t capacity) {
     String string = {NULL, 0, capacity};
     return string;
@@ -32,17 +35,22 @@ StringSlice StringSlice_new(char* ptr, size_t len) {
 
 bool StringSlice_eq(StringSlice slice, char* value) {
     assert(slice.len < MAX_LOOP_SIZE);
-    for (int i = 0; i < slice.len; i++) {
-        char* a = slice.ptr + i * sizeof(char);
-        char* b = value + i * sizeof(char);
-
-        if (*a != *b) {
+    int i;
+    for (i = 0; i < slice.len; i++) {
+        if (slice.ptr[i] != value[i]) {
             return false;
-        } else if (*b == '\0') {
+        } else if (value[i] == '\0') {
             return false;
         }
     }
-    return true;
+    return value[i] == '\0';
+}
+
+void String_push_str(String* string, char* ptr) {
+    for (int i = 0; *ptr != '\0'; ptr += sizeof(char)) {
+        assert(i++ < MAX_LOOP_SIZE);
+        String_push(string, *ptr);
+    }
 }
 
 void String_push_slice(String* string, StringSlice slice) {

@@ -30,14 +30,11 @@ int main() {
         add_history(inp);
         Reader reader = Reader_new(&interner, inp);
         MalVal value;
-        Result res = read_ident(&reader, &value);
+        Result res = read_value(&reader, &value);
         if (res == OK) {
-            printf("> %s\n", mal_type_name(value.tag));
-            if (value.tag == floating) {
-                printf("> %d\n", value.data.floating);
-            } else if (value.tag == integer) {
-                printf("> %d\n", value.data.integer);
-            }
+            String s = String_new(1);
+            mal_fmt(&s, &value);
+            printf("%s> %s\n", mal_type_name(value.tag), String_c_str(&s));
         } else {
             printf("err: %d\n", res);
         }

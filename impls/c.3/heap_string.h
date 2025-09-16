@@ -22,6 +22,7 @@ void String_push(String* string, char value);
 const char* String_c_str(String* string);
 
 void String_push_slice(String* string, StringSlice slice);
+void String_push_str(String* string, char* ptr);
 
 StringSlice StringSlice_from_c_str(char* ptr);
 StringSlice StringSlice_new(char* ptr, size_t len);

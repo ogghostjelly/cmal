@@ -6,20 +6,29 @@
 #include "reader.h"
 #include "types.h"
 
+#define PARSE_DELEGATE(name) Result (*name)(Reader * reader, void* value)
+
 // [x] string
 // [x] keyword
 // [x] symbol
 // [x] boolean
-// [ ] integer
-// [ ] floating
+// [x] integer
+// [x] floating
 // [ ] list
 // [ ] vector
 // [ ] map
 
+Reader Reader_construct(Intern* intern, const char* data, Location loc) {
+    Reader reader;
+    reader.intern = intern;
+    reader.data = data;
+    reader.loc = loc;
+    return reader;
+}
+
 Reader Reader_new(Intern* intern, const char* data) {
-    Reader reader = {intern, data, {0, 0}};
-    printf("create reader: %s\n", reader.data);
-    printf("create reader: %ld\n", reader.loc.byte_offset);
+    Location loc = {0, 0};
+    Reader reader = Reader_construct(intern, data, loc);
     return reader;
 }
 
@@ -94,18 +103,45 @@ void skip_any_whitespace(Reader* reader) {
     }
 }
 
-Result read_seq(Reader* reader, char open, char close, List* list) {
-    if (!take(reader, open)) {
+Result read_value(Reader* reader, MalVal* value);
+
+Result try_read(Reader* reader, void* value, PARSE_DELEGATE(fptr)) {
+    Reader r = Reader_construct(reader->intern, reader->data, reader->loc);
+    Result res = fptr(&r, value);
+    if (res != OK) {
+        return res;
+    } else {
+        *reader = r;
+        return OK;
+    }
+}
+
+Result read_map(Reader* reader, void* map) {
+    if (!take(reader, '{')) {
         return OK_MISSING;
     }
 
-    skip_any_whitespace(reader);
+    assert(0 && "TODO");
+}
 
-    // TODO
+Result read_list(Reader* reader, List* list) {
+    if (!take(reader, '(')) {
+        return OK_MISSING;
+    }
+
+    assert(0 && "TODO");
+}
+
+Result read_vec(Reader* reader, List* list) {
+    if (!take(reader, '[')) {
+        return OK_MISSING;
+    }
+
+    assert(0 && "TODO");
 }
 
 StringSlice read_symbol_like(Reader* reader) {
-    char* ptr = reader->data + sizeof(char) * reader->loc.byte_offset;
+    const char* ptr = reader->data + sizeof(char) * reader->loc.byte_offset;
     int len = 0;
     while (is_symbol_like(peek(reader)) && peek(reader) != '\0') {
         assert(len++ < MAX_LOOP_SIZE /* Max loop size exceeded */);
@@ -144,8 +180,6 @@ Result read_ident(Reader* reader, MalVal* value) {
         }
 
         data.floating = strtod(slice.ptr, &endptr);
-        printf("%p %p\n", slice.ptr, endptr);
-        printf("\"%s\" %d\n", slice.ptr, data.floating);
         if (endptr != slice.ptr) {
             *value = MalVal_new(floating, data, reader->loc);
             return OK;
@@ -160,6 +194,9 @@ Result read_ident(Reader* reader, MalVal* value) {
         MalValData data;
         data.keyword = intern(reader->intern, slice.ptr, slice.len);
         *value = MalVal_new(keyword, data, reader->loc);
+        return OK;
+    } else if (StringSlice_eq(slice, "nil")) {
+        *value = MalVal_new(nil, (MalValData) NULL, reader->loc);
         return OK;
     } else if (StringSlice_eq(slice, "true")) {
         MalValData data;
@@ -220,4 +257,31 @@ Result read_string(Reader* reader, String* string) {
             String_push(string, token);
         }
     }
+}
+
+Result read_value(Reader* reader, MalVal* value) {
+    value->loc = reader->loc;
+
+    value->tag = list;
+    Result list_res =
+        try_read(reader, &value->data.list, (PARSE_DELEGATE()) read_list);
+    if (list_res != OK_MISSING) {
+        return list_res;
+    }
+
+    value->tag = vector;
+    Result vec_res =
+        try_read(reader, &value->data.vector, (PARSE_DELEGATE()) read_vec);
+    if (vec_res != OK_MISSING) {
+        return vec_res;
+    }
+
+    value->tag = map;
+    Result map_res =
+        try_read(reader, &value->data.map, (PARSE_DELEGATE()) read_map);
+    if (map_res != OK_MISSING) {
+        return map_res;
+    }
+
+    return try_read(reader, value, (PARSE_DELEGATE()) read_ident);
 }

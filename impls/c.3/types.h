@@ -14,11 +14,14 @@ typedef enum MalValTag {
     floating,
     list,
     vector,
+    map,
+    nil,
 } MalValTag;
 
-const char* mal_type_name(MalValTag tag);
-
 typedef struct MalVal MalVal;
+
+const char* mal_type_name(MalValTag tag);
+void mal_fmt(String* out, MalVal* value);
 
 typedef struct Location {
     unsigned int line;
@@ -47,11 +50,11 @@ typedef union MalValData {
     bool boolean;
     long integer;
     double floating;
-    String list;
+    List list;
     Vector vector;
+    void* map;
 
-    /*Map(Rc<HashMap<MapKey, MalVal>>),
-      Func(Option<String>, fn(&Env, MalArgs) -> MalRet),
+    /*Func(Option<String>, fn(&Env, MalArgs) -> MalRet),
       MalFunc {
           name: Option<String>,
           outer: Env,
