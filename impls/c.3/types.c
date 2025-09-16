@@ -72,10 +72,24 @@ void mal_fmt(String* out, MalVal* value) {
         String_push_str(out, floatbuf);
         break;
     case list:
-        String_push_str(out, "list:TODO");
+        String_push_str(out, "(");
+        for (int i = value->data.list.len - 1; i >= 0; i--) {
+            mal_fmt(out, &value->data.list.ptr[i]);
+            if (i != 0) {
+                String_push(out, ' ');
+            }
+        }
+        String_push_str(out, ")");
         break;
     case vector:
-        String_push_str(out, "vector:TODO");
+        String_push_str(out, "[");
+        for (int i = 0; i < value->data.vector.len; i++) {
+            if (i != 0) {
+                String_push(out, ' ');
+            }
+            mal_fmt(out, &value->data.vector.ptr[i]);
+        }
+        String_push_str(out, "]");
         break;
     case map:
         String_push_str(out, "map:TODO");
@@ -84,7 +98,8 @@ void mal_fmt(String* out, MalVal* value) {
         String_push_str(out, "nil");
         break;
     default:
-        assert(0 && value->tag && "unknown tag type");
+        fprintf(stderr, "culprit tag id: %d\n", value->tag);
+        assert(0 && "unknown tag type");
         break;
     }
 }
@@ -136,6 +151,7 @@ MalVal MalVal_new(MalValTag tag, MalValData data, Location loc) {
 }
 
 List List_new(size_t capacity) {
+    assert(capacity != 0);
     List list = {NULL, 0, capacity};
     return list;
 }
@@ -149,14 +165,14 @@ MalVal* List_get(List* list, size_t index) {
 void List_push(List* list, MalVal value) {
     assert(list->len <= list->capacity);
 
-    if (list->len == list->capacity) {
+    if (list->ptr == NULL || list->len == list->capacity) {
         if (list->ptr != NULL) {
             list->capacity *= 2;
         }
         list->ptr = realloc(list->ptr, list->capacity * sizeof(MalVal));
     }
 
-    MalVal* next = list->ptr + sizeof(MalVal) * list->len;
+    MalVal* next = &list->ptr[list->len];
     *next = value;
     list->len += 1;
 }

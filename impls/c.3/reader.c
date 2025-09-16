@@ -14,8 +14,8 @@
 // [x] boolean
 // [x] integer
 // [x] floating
-// [ ] list
-// [ ] vector
+// [x] list
+// [x] vector
 // [ ] map
 
 Reader Reader_construct(Intern* intern, const char* data, Location loc) {
@@ -124,20 +124,56 @@ Result read_map(Reader* reader, void* map) {
     assert(0 && "TODO");
 }
 
-Result read_list(Reader* reader, List* list) {
-    if (!take(reader, '(')) {
+Result read_seq(Reader* reader, List* list, char open, char close) {
+    if (!take(reader, open)) {
         return OK_MISSING;
     }
 
-    assert(0 && "TODO");
+    *list = List_new(1);
+
+    int i = 0;
+    while (true) {
+        assert(i++ < MAX_LOOP_SIZE);
+
+        skip_any_whitespace(reader);
+
+        if (peek(reader) == close) {
+            next(reader);
+            return OK;
+        }
+
+        MalVal value;
+        Result res = read_value(reader, &value);
+        if (res != OK) {
+            return res;
+        }
+
+        List_push(list, value);
+    }
+}
+
+Result read_list(Reader* reader, List* list) {
+    Result res = read_seq(reader, list, '(', ')');
+    if (res != OK) {
+        return res;
+    }
+
+    // TODO: Could probably be optimized further
+    // instead of allocating a new list maybe modify in place?
+    List rev_list = List_new(list->capacity);
+    for (int i = list->len - 1; i >= 0; i--) {
+        List_push(&rev_list, list->ptr[i]);
+    }
+    if (list->ptr != NULL) {
+        free(list->ptr);
+    }
+    *list = rev_list;
+
+    return OK;
 }
 
 Result read_vec(Reader* reader, List* list) {
-    if (!take(reader, '[')) {
-        return OK_MISSING;
-    }
-
-    assert(0 && "TODO");
+    return read_seq(reader, list, '[', ']');
 }
 
 StringSlice read_symbol_like(Reader* reader) {
@@ -171,16 +207,25 @@ Result read_ident(Reader* reader, MalVal* value) {
 
     if (is_num(slice)) {
         char* endptr;
+        char* end = &slice.ptr[slice.len];
         MalValData data;
 
         data.integer = strtol(slice.ptr, &endptr, 10);
         if (endptr != slice.ptr && *endptr != '.') {
+            if (endptr != end) {
+                return ERR_PARSE_NUMBER;
+            }
+
             *value = MalVal_new(integer, data, reader->loc);
             return OK;
         }
 
         data.floating = strtod(slice.ptr, &endptr);
         if (endptr != slice.ptr) {
+            if (endptr != end) {
+                return ERR_PARSE_NUMBER;
+            }
+
             *value = MalVal_new(floating, data, reader->loc);
             return OK;
         }
