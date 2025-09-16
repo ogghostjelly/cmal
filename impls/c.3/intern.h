@@ -16,4 +16,7 @@ typedef struct Intern {
 Intern Intern_new();
 Intern Intern_construct(const size_t len);
 
-InternString* intern(Intern* this, char* key, const size_t keylen);
+void Intern_free(Intern* intern);
+void InternString_free(InternString** value);
+
+InternString** intern(Intern* this, char* key, const size_t keylen);

@@ -16,6 +16,7 @@ typedef struct StringSlice {
 } StringSlice;
 
 String String_new(size_t capacity);
+void String_free(String* value);
 
 void String_push(String* string, char value);
 

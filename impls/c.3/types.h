@@ -38,6 +38,7 @@ typedef struct List {
 typedef List Vector;
 
 List List_new(size_t capacity);
+void List_free(List* list);
 
 MalVal* List_get(List* list, size_t index);
 
@@ -45,8 +46,8 @@ void List_push(List* list, MalVal value);
 
 typedef union MalValData {
     String string;
-    InternString* symbol;
-    InternString* keyword;
+    InternString** symbol;
+    InternString** keyword;
     bool boolean;
     long integer;
     double floating;
@@ -73,5 +74,6 @@ struct MalVal {
 };
 
 MalVal MalVal_new(MalValTag tag, MalValData data, Location loc);
+MalVal MalVal_free(MalVal* value);
 
 #endif // MAL_TYPES

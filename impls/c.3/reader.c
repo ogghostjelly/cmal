@@ -266,6 +266,8 @@ Result read_string(Reader* reader, String* string) {
         return OK_MISSING;
     }
 
+    *string = String_new(1);
+
     int i = 0;
 
     while (true) {
@@ -326,6 +328,13 @@ Result read_value(Reader* reader, MalVal* value) {
         try_read(reader, &value->data.map, (PARSE_DELEGATE()) read_map);
     if (map_res != OK_MISSING) {
         return map_res;
+    }
+
+    value->tag = string;
+    Result string_res =
+        try_read(reader, &value->data.string, (PARSE_DELEGATE()) read_string);
+    if (string_res != OK_MISSING) {
+        return string_res;
     }
 
     return try_read(reader, value, (PARSE_DELEGATE()) read_ident);

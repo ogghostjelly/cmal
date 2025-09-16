@@ -35,11 +35,11 @@ void mal_fmt(String* out, MalVal* value) {
         String_push(out, '"');
         break;
     case symbol:
-        String_push_str(out, value->data.symbol->key);
+        String_push_str(out, (*value->data.symbol)->key);
         break;
     case keyword:
         String_push(out, ':');
-        String_push_str(out, value->data.keyword->key);
+        String_push_str(out, (*value->data.keyword)->key);
         break;
     case boolean:
         if (value->data.boolean) {
@@ -150,10 +150,48 @@ MalVal MalVal_new(MalValTag tag, MalValData data, Location loc) {
     return value;
 }
 
+MalVal MalVal_free(MalVal* value) {
+    switch (value->tag) {
+    case string:
+        String_free(&value->data.string);
+        break;
+    case symbol:
+        InternString_free(value->data.symbol);
+        break;
+    case keyword:
+        InternString_free(value->data.keyword);
+        break;
+    case list:
+        List_free(&value->data.list);
+        break;
+    case vector:
+        List_free(&value->data.vector);
+        break;
+    case map:
+        assert(0 && "TODO: free map");
+        break;
+    case nil:
+    case boolean:
+    case integer:
+    case floating:
+        break;
+    default:
+        assert(0 && value->tag && "unknown tag type");
+        break;
+    }
+}
+
 List List_new(size_t capacity) {
     assert(capacity != 0);
     List list = {NULL, 0, capacity};
     return list;
+}
+
+void List_free(List* list) {
+    for (int i = 0; i < list->len; i++) {
+        MalVal_free(&list->ptr[i]);
+    }
+    free(list->ptr);
 }
 
 MalVal* List_get(List* list, size_t index) {

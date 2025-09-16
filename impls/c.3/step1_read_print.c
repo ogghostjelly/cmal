@@ -35,10 +35,14 @@ int main() {
             String s = String_new(1);
             mal_fmt(&s, &value);
             printf("%s> %s\n", mal_type_name(value.tag), String_c_str(&s));
+            String_free(&s);
+            MalVal_free(&value);
         } else {
             printf("err: %d\n", res);
         }
         rep(inp);
         free(inp);
     }
+
+    Intern_free(&interner);
 }

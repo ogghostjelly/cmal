@@ -14,6 +14,10 @@ String String_new(size_t capacity) {
     return string;
 }
 
+void String_free(String* value) {
+    free(value->ptr);
+}
+
 const char* EMPTY = "";
 
 const char* String_c_str(String* string) {
