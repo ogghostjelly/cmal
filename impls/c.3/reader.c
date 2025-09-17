@@ -143,12 +143,12 @@ Result read_map(Reader* reader, HashMap** map) {
     }
 }
 
-Result read_seq(Reader* reader, List* list, char open, char close) {
+Result read_seq(Reader* reader, Vector* list, char open, char close) {
     if (!take(reader, open)) {
         return OK_MISSING;
     }
 
-    *list = List_new(1);
+    *list = Vector_new(1);
 
     int i = 0;
     while (true) {
@@ -167,11 +167,11 @@ Result read_seq(Reader* reader, List* list, char open, char close) {
             return res;
         }
 
-        List_push(list, value);
+        Vector_push(list, value);
     }
 }
 
-Result read_list(Reader* reader, List* list) {
+Result read_list(Reader* reader, Vector* list) {
     Result res = read_seq(reader, list, '(', ')');
     if (res != OK) {
         return res;
@@ -179,9 +179,9 @@ Result read_list(Reader* reader, List* list) {
 
     // TODO: Could probably be optimized further
     // instead of allocating a new list maybe modify in place?
-    List rev_list = List_new(list->capacity);
+    Vector rev_list = Vector_new(list->capacity);
     for (int i = list->len - 1; i >= 0; i--) {
-        List_push(&rev_list, list->ptr[i]);
+        Vector_push(&rev_list, list->ptr[i]);
     }
     if (list->ptr != NULL) {
         free(list->ptr);
@@ -191,7 +191,7 @@ Result read_list(Reader* reader, List* list) {
     return OK;
 }
 
-Result read_vec(Reader* reader, List* list) {
+Result read_vec(Reader* reader, Vector* list) {
     return read_seq(reader, list, '[', ']');
 }
 

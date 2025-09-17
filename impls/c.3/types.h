@@ -30,20 +30,22 @@ typedef struct Location {
     size_t byte_offset;
 } Location;
 
-typedef struct List {
+typedef struct Vector {
     MalVal* ptr;
     size_t len;
     size_t capacity;
-} List;
+} Vector;
 
-typedef List Vector;
+/// Exactly like a Vector but elements are stored backwards,
+/// for O(1) popping from the start instead of the end.
+typedef Vector List;
 
-List List_new(size_t capacity);
-void List_free(List* list);
+Vector Vector_new(size_t capacity);
+void Vector_free(Vector* list);
 
-MalVal* List_get(List* list, size_t index);
+MalVal* Vector_get(Vector* list, size_t index);
 
-void List_push(List* list, MalVal value);
+void Vector_push(Vector* list, MalVal value);
 
 typedef union MalValData {
     String string;
@@ -52,7 +54,7 @@ typedef union MalValData {
     bool boolean;
     long integer;
     double floating;
-    List list;
+    Vector list;
     Vector vector;
     struct HashMap* map;
 
@@ -64,8 +66,7 @@ typedef union MalValData {
           rest_bind: Rc<RestBind>,
           body: Rc<Vec<MalVal>>,
           is_macro: bool,
-      },
-      Nil,*/
+      },*/
 } MalValData;
 
 struct MalVal {

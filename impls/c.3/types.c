@@ -180,10 +180,10 @@ void MalVal_free(MalVal* value) {
         InternString_free(value->data.keyword);
         break;
     case list:
-        List_free(&value->data.list);
+        Vector_free(&value->data.list);
         break;
     case vector:
-        List_free(&value->data.vector);
+        Vector_free(&value->data.vector);
         break;
     case map:
         assert(0 && "TODO: free map");
@@ -199,26 +199,26 @@ void MalVal_free(MalVal* value) {
     }
 }
 
-List List_new(size_t capacity) {
+Vector Vector_new(size_t capacity) {
     assert(capacity != 0);
-    List list = {NULL, 0, capacity};
+    Vector list = {NULL, 0, capacity};
     return list;
 }
 
-void List_free(List* list) {
+void Vector_free(Vector* list) {
     for (int i = 0; i < list->len; i++) {
         MalVal_free(&list->ptr[i]);
     }
     free(list->ptr);
 }
 
-MalVal* List_get(List* list, size_t index) {
+MalVal* Vector_get(Vector* list, size_t index) {
     assert(index < list->len);
     assert(list->ptr != NULL);
     return list->ptr + sizeof(MalVal) * index;
 }
 
-void List_push(List* list, MalVal value) {
+void Vector_push(Vector* list, MalVal value) {
     assert(list->len <= list->capacity);
 
     if (list->ptr == NULL || list->len == list->capacity) {
