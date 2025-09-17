@@ -18,7 +18,7 @@ Intern Intern_construct(const size_t len) {
     // randomize it more by passing it to murmur hash
     // TODO: rand() is not secure, use a better random function
     int k = rand();
-    intern.seed = murmur3_64((const char*) &k, 4, rand());
+    intern.seed = murmur3((const char*) &k, 4, rand());
 
     return intern;
 }
@@ -51,7 +51,7 @@ bool slicecmp(char* cstr, char* slice, const size_t slicelen) {
 }
 
 uint32_t hash_key(Intern* this, char* key, const size_t len) {
-    return murmur3_64(key, len, this->seed) % this->capacity;
+    return murmur3(key, len, this->seed) % this->capacity;
 }
 
 InternString**

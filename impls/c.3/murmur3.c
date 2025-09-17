@@ -12,7 +12,7 @@ inline uint32_t murmur3_mix(uint32_t k) {
     return k;
 }
 
-uint32_t murmur3_64(const char* key, const size_t len, uint32_t seed) {
+uint32_t murmur3(const char* key, const size_t len, uint32_t seed) {
     uint32_t hash = seed;
 
     size_t left = len % 4;

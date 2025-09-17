@@ -82,17 +82,28 @@ void mal_fmt(String* out, MalVal* value) {
         String_push_str(out, ")");
         break;
     case vector:
-        String_push_str(out, "[");
+        String_push(out, '[');
         for (int i = 0; i < value->data.vector.len; i++) {
             if (i != 0) {
                 String_push(out, ' ');
             }
             mal_fmt(out, &value->data.vector.ptr[i]);
         }
-        String_push_str(out, "]");
+        String_push(out, ']');
         break;
     case map:
-        String_push_str(out, "map:TODO");
+        String_push(out, '{');
+        for (int i = 0; i < value->data.map->capacity; i++) {
+            Bucket* bucket = value->data.map->arr[i];
+            if (bucket == NULL) {
+                continue;
+            }
+
+            mal_fmt(out, &bucket->key);
+            String_push(out, ' ');
+            mal_fmt(out, &bucket->value);
+        }
+        String_push(out, '}');
         break;
     case nil:
         String_push_str(out, "nil");
@@ -102,6 +113,13 @@ void mal_fmt(String* out, MalVal* value) {
         assert(0 && "unknown tag type");
         break;
     }
+}
+
+void mal_fprintf(FILE* stream, MalVal* value) {
+    String s = String_new(1);
+    mal_fmt(&s, value);
+    fprintf(stream, "%s", s.ptr);
+    String_free(&s);
 }
 
 const char* mal_type_name(MalValTag tag) {
@@ -150,7 +168,7 @@ MalVal MalVal_new(MalValTag tag, MalValData data, Location loc) {
     return value;
 }
 
-MalVal MalVal_free(MalVal* value) {
+void MalVal_free(MalVal* value) {
     switch (value->tag) {
     case string:
         String_free(&value->data.string);

@@ -51,30 +51,29 @@ bool StringSlice_eq(StringSlice slice, char* value) {
 }
 
 void String_push_str(String* string, char* ptr) {
-    for (int i = 0; *ptr != '\0'; ptr += sizeof(char)) {
-        assert(i++ < MAX_LOOP_SIZE);
-        String_push(string, *ptr);
+    for (int i = 0; ptr[i] != '\0'; i++) {
+        assert(i < MAX_LOOP_SIZE);
+        String_push(string, ptr[i]);
     }
 }
 
 void String_push_slice(String* string, StringSlice slice) {
     assert(slice.len < MAX_LOOP_SIZE);
-
     for (int i = 0; i < slice.len; i++) {
-        char* ch = slice.ptr + i * sizeof(char);
-        String_push(string, *ch);
+        String_push(string, slice.ptr[i]);
     }
 }
 
 void String_push(String* string, char value) {
+    assert(value != '\0');
     assert(string->len <= string->capacity);
 
     if (string->ptr == NULL || string->len >= string->capacity) {
         if (string->ptr != NULL) {
             string->capacity *= 2;
         }
-        string->ptr =
-            realloc(string->ptr, sizeof(char) * (string->capacity + 1));
+        size_t size = sizeof(char) * (string->capacity + 1);
+        string->ptr = realloc(string->ptr, size);
     }
 
     char* next = string->ptr + sizeof(char) * string->len;

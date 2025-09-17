@@ -32,11 +32,9 @@ int main() {
         MalVal value;
         Result res = read_value(&reader, &value);
         if (res == OK) {
-            String s = String_new(1);
-            mal_fmt(&s, &value);
-            printf("%s> %s\n", mal_type_name(value.tag), String_c_str(&s));
-            String_free(&s);
-            MalVal_free(&value);
+            printf("%s> ", mal_type_name(value.tag));
+            mal_fprintf(stdout, &value);
+            printf("\n");
         } else {
             printf("err: %d\n", res);
         }

@@ -9,7 +9,12 @@ stdenv.mkDerivation {
     buildInputs = [ readline ];
 
     buildPhase =''
-        $CC -Wall -ggdb3 $(pkg-config --cflags --libs readline) ${step}.c reader.c types.c config.c heap_string.c intern.c murmur3.c -o ${step} 
+        $CC -Wall -ggdb3 $(pkg-config --cflags --libs readline) ${step}.c \
+            reader.c types.c \
+            config.c heap_string.c \
+            intern.c murmur3.c \
+            hashmap.c \
+            -o ${step} 
     '';
     
     installPhase = ''

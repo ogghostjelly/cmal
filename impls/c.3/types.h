@@ -6,6 +6,7 @@
 #include "config.h"
 
 typedef enum MalValTag {
+    nil,
     string,
     symbol,
     keyword,
@@ -15,13 +16,13 @@ typedef enum MalValTag {
     list,
     vector,
     map,
-    nil,
 } MalValTag;
 
 typedef struct MalVal MalVal;
 
 const char* mal_type_name(MalValTag tag);
 void mal_fmt(String* out, MalVal* value);
+void mal_fprintf(FILE* stream, MalVal* value);
 
 typedef struct Location {
     unsigned int line;
@@ -53,7 +54,7 @@ typedef union MalValData {
     double floating;
     List list;
     Vector vector;
-    void* map;
+    struct HashMap* map;
 
     /*Func(Option<String>, fn(&Env, MalArgs) -> MalRet),
       MalFunc {
@@ -74,6 +75,8 @@ struct MalVal {
 };
 
 MalVal MalVal_new(MalValTag tag, MalValData data, Location loc);
-MalVal MalVal_free(MalVal* value);
+void MalVal_free(MalVal* value);
+
+#include "hashmap.h"
 
 #endif // MAL_TYPES

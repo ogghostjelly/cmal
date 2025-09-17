@@ -2,4 +2,5 @@
 set -e
 export STEP="step1_read_print"
 nix-build -Q --arg step "\"$STEP\""
-valgrind --leak-check=full --track-origins=yes ./result/bin/$STEP $@
+valgrind --leak-check=full --track-origins=yes \
+./result/bin/$STEP $@

@@ -8,16 +8,6 @@
 
 #define PARSE_DELEGATE(name) Result (*name)(Reader * reader, void* value)
 
-// [x] string
-// [x] keyword
-// [x] symbol
-// [x] boolean
-// [x] integer
-// [x] floating
-// [x] list
-// [x] vector
-// [ ] map
-
 Reader Reader_construct(Intern* intern, const char* data, Location loc) {
     Reader reader;
     reader.intern = intern;
@@ -116,12 +106,41 @@ Result try_read(Reader* reader, void* value, PARSE_DELEGATE(fptr)) {
     }
 }
 
-Result read_map(Reader* reader, void* map) {
+Result read_map(Reader* reader, HashMap** map) {
     if (!take(reader, '{')) {
         return OK_MISSING;
     }
 
-    assert(0 && "TODO");
+    *map = malloc(sizeof(HashMap));
+    **map = HashMap_new(4);
+
+    int i = 0;
+    while (true) {
+        assert(i < MAX_LOOP_SIZE);
+
+        skip_any_whitespace(reader);
+
+        if (peek(reader) == '}') {
+            next(reader);
+            return OK;
+        }
+
+        MalVal key;
+        Result key_res = read_value(reader, &key);
+        if (key_res != OK) {
+            return key_res;
+        }
+
+        skip_any_whitespace(reader);
+
+        MalVal value;
+        Result value_res = read_value(reader, &value);
+        if (value_res != OK) {
+            return value_res;
+        }
+
+        HashMap_insert(*map, key, value);
+    }
 }
 
 Result read_seq(Reader* reader, List* list, char open, char close) {
@@ -241,7 +260,8 @@ Result read_ident(Reader* reader, MalVal* value) {
         *value = MalVal_new(keyword, data, reader->loc);
         return OK;
     } else if (StringSlice_eq(slice, "nil")) {
-        *value = MalVal_new(nil, (MalValData) NULL, reader->loc);
+        MalValData data;
+        *value = MalVal_new(nil, data, reader->loc);
         return OK;
     } else if (StringSlice_eq(slice, "true")) {
         MalValData data;
