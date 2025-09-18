@@ -290,6 +290,7 @@ Result read_ident(Reader* reader, MalVal* value) {
         *value = MalVal_new(boolean, data, reader->loc);
         return OK;
     } else {
+        assert(slice.len != 0);
         MalValData data;
         data.symbol = intern(reader->intern, slice.ptr, slice.len);
         *value = MalVal_new(symbol, data, reader->loc);
@@ -372,6 +373,7 @@ Result read_value_or_none(Reader* reader, MalVal* value) {
         while (peek(reader) != '\n' && peek(reader) != '\0') {
             next(reader);
         }
+        skip_any_whitespace(reader);
         return OK_MISSING;
     }
 

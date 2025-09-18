@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-export STEP="${@:-${STEP:-step1_read_print}}"
+export STEP="${@:-${STEP:-step2_eval}}"
 nix-build -Q --arg step "\"$STEP\""
 valgrind --leak-check=full --track-origins=yes \
 ./result/bin/$STEP $@
