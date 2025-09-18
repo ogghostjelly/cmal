@@ -8,7 +8,7 @@
 void mal_fmt(String* out, MalVal* value) {
     switch (value->tag) {
     case string:
-        char* ptr = String_c_str(&value->data.string);
+        const char* ptr = String_c_str(&value->data.string);
         String_push(out, '"');
         for (int i = 0; *ptr != '\0'; ptr += sizeof(char)) {
             assert(i++ < MAX_LOOP_SIZE);
@@ -94,7 +94,7 @@ void mal_fmt(String* out, MalVal* value) {
     case map:
         String_push(out, '{');
         bool first = true;
-        assert(i < value->data.map->capacity);
+        assert(value->data.map->capacity < MAX_LOOP_SIZE);
         for (int i = 0; i < value->data.map->capacity; i++) {
             Bucket* bucket = value->data.map->arr[i];
             if (bucket == NULL) {

@@ -243,7 +243,7 @@ Result read_ident(Reader* reader, MalVal* value) {
 
     if (is_num(slice)) {
         char* endptr;
-        char* end = &slice.ptr[slice.len];
+        const char* end = &slice.ptr[slice.len];
         MalValData data;
 
         errno = 0;
@@ -454,5 +454,8 @@ const char* Reader_errmsg(Result res) {
         return "Couldn't parse number";
     case ERR_EOF:
         return "Unexpected EOF";
+    default:
+        fprintf(stderr, "err: %d\n", res);
+        assert(0 && "unknown error type");
     }
 }

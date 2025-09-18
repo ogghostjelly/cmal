@@ -28,16 +28,16 @@ const char* String_c_str(String* string) {
     }
 }
 
-StringSlice StringSlice_from_c_str(char* ptr) {
+StringSlice StringSlice_from_c_str(const char* ptr) {
     return StringSlice_new(ptr, strlen(ptr));
 }
 
-StringSlice StringSlice_new(char* ptr, size_t len) {
+StringSlice StringSlice_new(const char* ptr, size_t len) {
     StringSlice slice = {ptr, len};
     return slice;
 }
 
-bool StringSlice_eq(StringSlice slice, char* value) {
+bool StringSlice_eq(StringSlice slice, const char* value) {
     assert(slice.len < MAX_LOOP_SIZE);
     int i;
     for (i = 0; i < slice.len; i++) {
@@ -50,7 +50,7 @@ bool StringSlice_eq(StringSlice slice, char* value) {
     return value[i] == '\0';
 }
 
-void String_push_str(String* string, char* ptr) {
+void String_push_str(String* string, const char* ptr) {
     for (int i = 0; ptr[i] != '\0'; i++) {
         assert(i < MAX_LOOP_SIZE);
         String_push(string, ptr[i]);

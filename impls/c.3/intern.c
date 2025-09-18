@@ -34,7 +34,7 @@ void Intern_free(Intern* intern) {
     free(intern->arr);
 }
 
-bool slicecmp(char* cstr, char* slice, const size_t slicelen) {
+bool slicecmp(const char* cstr, const char* slice, const size_t slicelen) {
     assert(slicelen < MAX_LOOP_SIZE);
 
     for (int i = 0; i < slicelen; i++) {
@@ -50,12 +50,12 @@ bool slicecmp(char* cstr, char* slice, const size_t slicelen) {
     return *cstr == '\0';
 }
 
-uint32_t hash_key(Intern* this, char* key, const size_t len) {
+uint32_t hash_key(Intern* this, const char* key, const size_t len) {
     return murmur3(key, len, this->seed) % this->capacity;
 }
 
 InternString**
-get(Intern* this, uint32_t hash, char* key, const size_t keylen) {
+get(Intern* this, uint32_t hash, const char* key, const size_t keylen) {
     for (int i = 0; i < this->capacity; i++) {
         size_t index = (hash + i) % this->capacity;
         InternString** bucket_ptr = &this->arr[index];
@@ -73,8 +73,10 @@ get(Intern* this, uint32_t hash, char* key, const size_t keylen) {
 void reallocate(Intern* this, const size_t new_len);
 
 /// Find an unoccupied bucket or reallocate until there is one.
-InternString**
-get_or_reallocate(Intern* this, uint32_t hash, char* key, const size_t keylen) {
+InternString** get_or_reallocate(Intern* this,
+                                 uint32_t hash,
+                                 const char* key,
+                                 const size_t keylen) {
     assert(hash_key(this, key, keylen) == hash);
     InternString** bucket_ptr;
 
@@ -112,7 +114,7 @@ void reallocate(Intern* this, const size_t new_len) {
     *this = new_intern;
 }
 
-InternString** intern(Intern* this, char* key, const size_t keylen) {
+InternString** intern(Intern* this, const char* key, const size_t keylen) {
     uint32_t hash = hash_key(this, key, keylen);
     InternString** bucket_ptr = get_or_reallocate(this, hash, key, keylen);
 

@@ -11,7 +11,7 @@ typedef struct String {
 } String;
 
 typedef struct StringSlice {
-    char* ptr;
+    const char* ptr;
     size_t len;
 } StringSlice;
 
@@ -23,10 +23,10 @@ void String_push(String* string, char value);
 const char* String_c_str(String* string);
 
 void String_push_slice(String* string, StringSlice slice);
-void String_push_str(String* string, char* ptr);
+void String_push_str(String* string, const char* ptr);
 
-StringSlice StringSlice_from_c_str(char* ptr);
-StringSlice StringSlice_new(char* ptr, size_t len);
-bool StringSlice_eq(StringSlice slice, char* value);
+StringSlice StringSlice_from_c_str(const char* ptr);
+StringSlice StringSlice_new(const char* ptr, size_t len);
+bool StringSlice_eq(StringSlice slice, const char* value);
 
 #endif // HEAP_STRING_H

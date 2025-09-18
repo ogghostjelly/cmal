@@ -19,4 +19,4 @@ Intern Intern_construct(const size_t len);
 void Intern_free(Intern* intern);
 void InternString_free(InternString** value);
 
-InternString** intern(Intern* this, char* key, const size_t keylen);
+InternString** intern(Intern* this, const char* key, const size_t keylen);
