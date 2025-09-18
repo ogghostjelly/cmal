@@ -3,8 +3,11 @@
 #include <string.h>
 #include <assert.h>
 #include <ctype.h>
+#include <errno.h>
 #include "reader.h"
 #include "types.h"
+
+// TODO: Handle shorthands, like ~ ` ~@ etc
 
 #define PARSE_DELEGATE(name) Result (*name)(Reader * reader, void* value)
 
@@ -13,12 +16,6 @@ Reader Reader_construct(Intern* intern, const char* data, Location loc) {
     reader.intern = intern;
     reader.data = data;
     reader.loc = loc;
-    return reader;
-}
-
-Reader Reader_new(Intern* intern, const char* data) {
-    Location loc = {0, 0};
-    Reader reader = Reader_construct(intern, data, loc);
     return reader;
 }
 
@@ -54,12 +51,28 @@ bool take(Reader* reader, char ch) {
     return true;
 }
 
+bool take_str(Reader* reader, char* pat) {
+    int i;
+    for (i = 0; pat[i] != '\0'; i++) {
+        assert(i < MAX_LOOP_SIZE);
+        char ch = reader->data[reader->loc.byte_offset + i];
+        if (ch != pat[i] || ch == '\0') {
+            return false;
+        }
+    }
+    for (int j = 0; j < i; j++) {
+        next(reader);
+    }
+    return true;
+}
+
 bool is_whitespace(char ch) {
     switch (ch) {
     case ' ':
     case '\n':
     case '\t':
     case '\r':
+    case ',': // in mal commas are whitespace
         return true;
     default:
         return false;
@@ -123,6 +136,8 @@ Result read_map(Reader* reader, HashMap** map) {
         if (peek(reader) == '}') {
             next(reader);
             return OK;
+        } else if (peek(reader) == '\0') {
+            return ERR_EOF;
         }
 
         MalVal key;
@@ -159,6 +174,8 @@ Result read_seq(Reader* reader, Vector* list, char open, char close) {
         if (peek(reader) == close) {
             next(reader);
             return OK;
+        } else if (peek(reader) == '\0') {
+            return ERR_EOF;
         }
 
         MalVal value;
@@ -229,28 +246,27 @@ Result read_ident(Reader* reader, MalVal* value) {
         char* end = &slice.ptr[slice.len];
         MalValData data;
 
+        errno = 0;
         data.integer = strtol(slice.ptr, &endptr, 10);
-        if (endptr != slice.ptr && *endptr != '.') {
-            if (endptr != end) {
-                return ERR_PARSE_NUMBER;
-            }
-
+        if (errno != 0) {
+            return ERR_PARSE_NUMBER;
+        }
+        if (endptr == end && *endptr != '.') {
             *value = MalVal_new(integer, data, reader->loc);
             return OK;
         }
 
+        errno = 0;
         data.floating = strtod(slice.ptr, &endptr);
-        if (endptr != slice.ptr) {
-            if (endptr != end) {
-                return ERR_PARSE_NUMBER;
-            }
-
+        if (errno != 0) {
+            return ERR_PARSE_NUMBER;
+        }
+        if (endptr == slice.ptr) {
             *value = MalVal_new(floating, data, reader->loc);
             return OK;
         }
-
-        return ERR_PARSE_NUMBER;
-    } else if (slice.ptr[0] == ':') {
+    }
+    if (slice.ptr[0] == ':') {
         // Skip the ':'
         slice.ptr += sizeof(char);
         slice.len -= 1;
@@ -296,7 +312,7 @@ Result read_string(Reader* reader, String* string) {
         char token = next(reader);
         switch (token) {
         case '\0':
-            return ERR_EXPECTED_QUOTE;
+            return ERR_EOF;
         case '"':
             return OK;
         case '\\':
@@ -326,8 +342,50 @@ Result read_string(Reader* reader, String* string) {
     }
 }
 
-Result read_value(Reader* reader, MalVal* value) {
+Result parse_shorthand(Reader* reader, MalVal* out, char* name) {
+    Vector ls = Vector_new(2);
+
+    MalVal value;
+    Result res = read_value(reader, &value);
+    if (res != OK) {
+        return res;
+    }
+
+    Vector_push(&ls, value);
+    MalVal n;
+    n.loc = reader->loc;
+    n.tag = symbol;
+    n.data.symbol = intern(reader->intern, name, strlen(name));
+    Vector_push(&ls, n);
+
+    out->loc = reader->loc;
+    out->tag = list;
+    out->data.list = ls;
+    return OK;
+}
+
+Result read_value_or_none(Reader* reader, MalVal* value) {
     value->loc = reader->loc;
+    value->tag = nil;
+
+    if (take(reader, ';')) {
+        while (peek(reader) != '\n' && peek(reader) != '\0') {
+            next(reader);
+        }
+        return OK_MISSING;
+    }
+
+    if (take_str(reader, "~@")) {
+        return parse_shorthand(reader, value, "splice-unquote");
+    } else if (take(reader, '@')) {
+        return parse_shorthand(reader, value, "deref");
+    } else if (take(reader, '\'')) {
+        return parse_shorthand(reader, value, "quote");
+    } else if (take(reader, '`')) {
+        return parse_shorthand(reader, value, "quasiquote");
+    } else if (take(reader, '~')) {
+        return parse_shorthand(reader, value, "unquote");
+    }
 
     value->tag = list;
     Result list_res =
@@ -358,4 +416,43 @@ Result read_value(Reader* reader, MalVal* value) {
     }
 
     return try_read(reader, value, (PARSE_DELEGATE()) read_ident);
+}
+
+Result read_value(Reader* reader, MalVal* value) {
+    int i = 0;
+    while (true) {
+        Result res = read_value_or_none(reader, value);
+        if (res == OK) {
+            return OK; // All good, let's return OK!
+        } else if (res == OK_MISSING) {
+            continue; // The value was a comment, try again!
+        } else {
+            return res; // Oh no, an error!
+        }
+        assert(i++ < MAX_LOOP_SIZE);
+    }
+}
+
+Reader Reader_new(Intern* intern, const char* data) {
+    Location loc = {0, 0};
+    Reader reader = Reader_construct(intern, data, loc);
+    skip_any_whitespace(&reader);
+    return reader;
+}
+
+const char* Reader_errmsg(Result res) {
+    switch (res) {
+    case OK:
+        return "OK";
+    case ERR:
+        return "FAIL";
+    case OK_MISSING:
+        return "NONE";
+    case ERR_INVALID_ESCAPE_SEQUENCE:
+        return "Invalid escape sequence in string";
+    case ERR_PARSE_NUMBER:
+        return "Couldn't parse number";
+    case ERR_EOF:
+        return "Unexpected EOF";
+    }
 }

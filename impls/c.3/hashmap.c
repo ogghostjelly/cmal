@@ -22,6 +22,20 @@ HashMap HashMap_new(size_t log2_capacity) {
     return map;
 }
 
+void HashMap_free(HashMap* value) {
+    for (int i = 0; i < value->capacity; i++) {
+        Bucket* bucket = value->arr[i];
+        if (bucket == NULL) {
+            continue;
+        }
+
+        MalVal_free(&bucket->key);
+        MalVal_free(&bucket->value);
+        free(bucket);
+    }
+    free(value->arr);
+}
+
 bool HashMap_compare_key(MalVal* a, MalVal* b) {
     if (a->tag != b->tag) {
         return false;
@@ -29,7 +43,8 @@ bool HashMap_compare_key(MalVal* a, MalVal* b) {
 
     switch (a->tag) {
     case string:
-        return (strcmp(a->data.string.ptr, b->data.string.ptr)) == 0;
+        return (strcmp(String_c_str(&a->data.string),
+                       String_c_str(&b->data.string))) == 0;
     case symbol:
         return (strcmp((*a->data.symbol)->key, (*b->data.symbol)->key)) == 0;
     case keyword:
@@ -73,20 +88,6 @@ uint32_t HashMap_murmur3_value(MalVal* value, uint32_t seed) {
         fprintf(stderr, "cannot hash tag: %s\n", mal_type_name(value->tag));
         assert(0 && "cannot hash tag");
     }
-}
-
-void printBits(size_t const size, void const* const ptr) {
-    unsigned char* b = (unsigned char*) ptr;
-    unsigned char byte;
-    int i, j;
-
-    for (i = size - 1; i >= 0; i--) {
-        for (j = 7; j >= 0; j--) {
-            byte = (b[i] >> j) & 1;
-            printf("%u", byte);
-        }
-    }
-    puts("");
 }
 
 uint32_t HashMap_hash_key(HashMap* this, MalVal* value) {

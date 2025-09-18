@@ -8,7 +8,7 @@
 void mal_fmt(String* out, MalVal* value) {
     switch (value->tag) {
     case string:
-        char* ptr = value->data.string.ptr;
+        char* ptr = String_c_str(&value->data.string);
         String_push(out, '"');
         for (int i = 0; *ptr != '\0'; ptr += sizeof(char)) {
             assert(i++ < MAX_LOOP_SIZE);
@@ -93,10 +93,18 @@ void mal_fmt(String* out, MalVal* value) {
         break;
     case map:
         String_push(out, '{');
+        bool first = true;
+        assert(i < value->data.map->capacity);
         for (int i = 0; i < value->data.map->capacity; i++) {
             Bucket* bucket = value->data.map->arr[i];
             if (bucket == NULL) {
                 continue;
+            }
+
+            if (first) {
+                first = false;
+            } else {
+                String_push(out, ' ');
             }
 
             mal_fmt(out, &bucket->key);
@@ -186,7 +194,8 @@ void MalVal_free(MalVal* value) {
         Vector_free(&value->data.vector);
         break;
     case map:
-        assert(0 && "TODO: free map");
+        HashMap_free(value->data.map);
+        free(value->data.map);
         break;
     case nil:
     case boolean:

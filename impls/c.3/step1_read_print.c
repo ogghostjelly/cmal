@@ -27,17 +27,21 @@ int main() {
 
     while (true) {
         char* inp = readline("user> ");
+        if (*inp == '\0') {
+            continue;
+        }
+
         add_history(inp);
         Reader reader = Reader_new(&interner, inp);
         MalVal value;
-        Result res = read_value(&reader, &value);
+        Result res = read_value_or_none(&reader, &value);
         if (res == OK) {
-            printf("%s> ", mal_type_name(value.tag));
             mal_fprintf(stdout, &value);
             printf("\n");
-        } else {
-            printf("err: %d\n", res);
+        } else if (res != OK_MISSING) {
+            printf("err: %s\n", Reader_errmsg(res));
         }
+        MalVal_free(&value);
         rep(inp);
         free(inp);
     }

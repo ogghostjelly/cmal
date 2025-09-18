@@ -23,7 +23,7 @@ int main() {
     while (true) {
         const char* inp = readline("user> ");
         add_history(inp);
-        rep(inp);
+        printf("%s\n", rep(inp));
         free(inp);
     }
 }
