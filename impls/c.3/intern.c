@@ -38,16 +38,14 @@ bool slicecmp(const char* cstr, const char* slice, const size_t slicelen) {
     assert(slicelen < MAX_LOOP_SIZE);
 
     for (int i = 0; i < slicelen; i++) {
-        if (*cstr != *slice) {
+        if (cstr[i] != slice[i]) {
             return false;
-        } else if (*cstr == '\0') {
+        } else if (cstr[i] == '\0') {
             return false;
         }
-        cstr += sizeof(char);
-        slice += sizeof(char);
     }
 
-    return *cstr == '\0';
+    return cstr[slicelen] == '\0';
 }
 
 uint32_t hash_key(Intern* this, const char* key, const size_t len) {
@@ -127,8 +125,7 @@ InternString** intern(Intern* this, const char* key, const size_t keylen) {
 
         bucket->key = malloc(sizeof(char) * keylen + 1);
         memcpy(bucket->key, key, keylen);
-        char* end = bucket->key + sizeof(char) * keylen;
-        *end = '\0';
+        bucket->key[keylen] = '\0';
 
         bucket->len = keylen;
         bucket->ref_count = 1;

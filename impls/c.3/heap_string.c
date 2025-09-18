@@ -76,10 +76,7 @@ void String_push(String* string, char value) {
         string->ptr = realloc(string->ptr, size);
     }
 
-    char* next = string->ptr + sizeof(char) * string->len;
-    *next = value;
+    string->ptr[string->len] = value;
+    string->ptr[string->len + 1] = '\0';
     string->len += 1;
-
-    char* eof = string->ptr + sizeof(char) * string->len;
-    *eof = '\0';
 }

@@ -8,11 +8,11 @@
 void mal_fmt(String* out, MalVal* value) {
     switch (value->tag) {
     case string:
-        const char* ptr = String_c_str(&value->data.string);
+        const char* s = String_c_str(&value->data.string);
         String_push(out, '"');
-        for (int i = 0; *ptr != '\0'; ptr += sizeof(char)) {
-            assert(i++ < MAX_LOOP_SIZE);
-            switch (*ptr) {
+        for (int i = 0; s[i] != '\0'; i++) {
+            assert(i < MAX_LOOP_SIZE);
+            switch (s[i]) {
             case '\\':
                 String_push_str(out, "\\\\");
                 break;
@@ -29,7 +29,7 @@ void mal_fmt(String* out, MalVal* value) {
                 String_push_str(out, "\\r");
                 break;
             default:
-                String_push(out, *ptr);
+                String_push(out, s[i]);
             }
         }
         String_push(out, '"');
@@ -224,7 +224,7 @@ void Vector_free(Vector* list) {
 MalVal* Vector_get(Vector* list, size_t index) {
     assert(index < list->len);
     assert(list->ptr != NULL);
-    return list->ptr + sizeof(MalVal) * index;
+    return &list->ptr[index];
 }
 
 void Vector_push(Vector* list, MalVal value) {

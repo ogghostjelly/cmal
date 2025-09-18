@@ -21,7 +21,7 @@ Reader Reader_construct(Intern* intern, const char* data, Location loc) {
 
 char peek(Reader* reader) {
     assert(reader->loc.byte_offset <= strlen(reader->data));
-    return *(reader->data + sizeof(char) * reader->loc.byte_offset);
+    return reader->data[reader->loc.byte_offset];
 }
 
 char next(Reader* reader) {
@@ -213,7 +213,7 @@ Result read_vec(Reader* reader, Vector* list) {
 }
 
 StringSlice read_symbol_like(Reader* reader) {
-    const char* ptr = reader->data + sizeof(char) * reader->loc.byte_offset;
+    const char* ptr = &reader->data[reader->loc.byte_offset];
     int len = 0;
     while (is_symbol_like(peek(reader)) && peek(reader) != '\0') {
         assert(len++ < MAX_LOOP_SIZE /* Max loop size exceeded */);
