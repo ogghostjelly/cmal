@@ -161,7 +161,7 @@ MalVal* HashMap_get(HashMap* this, const MalVal* key) {
     }
 }
 
-void debug_print(HashMap* this) {
+/*void debug_print(HashMap* this) {
     for (int i = 0; i < this->capacity; i++) {
         printf("buck (%u): ", i);
         Bucket* bucket = this->arr[i];
@@ -177,10 +177,10 @@ void debug_print(HashMap* this) {
         }
         printf("\n");
     }
-}
+}*/
 
 void HashMap_insert(HashMap* this, MalVal key, MalVal value) {
-    printf("hash: %d\n", HashMap_hash_key(this, &key));
+    // printf("hash: %d\n", HashMap_hash_key(this, &key));
 
     Bucket** bucket_ptr = HashMap_get_or_realloc(this, &key);
     if (*bucket_ptr == NULL) {
@@ -191,5 +191,5 @@ void HashMap_insert(HashMap* this, MalVal key, MalVal value) {
     (*bucket_ptr)->key = key;
     (*bucket_ptr)->value = value;
 
-    debug_print(this);
+    // debug_print(this);
 }
