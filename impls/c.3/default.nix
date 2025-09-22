@@ -14,6 +14,7 @@ stdenv.mkDerivation {
             config.c heap_string.c \
             intern.c murmur3.c \
             hashmap.c \
+            env.c \
             -o ${step} 
     '';
     

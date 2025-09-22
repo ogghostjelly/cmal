@@ -7,8 +7,6 @@
 #include "reader.h"
 #include "types.h"
 
-// TODO: Handle shorthands, like ~ ` ~@ etc
-
 #define PARSE_DELEGATE(name) Result (*name)(Reader * reader, void* value)
 
 Reader Reader_construct(Intern* intern, const char* data, Location loc) {
@@ -261,12 +259,13 @@ Result read_ident(Reader* reader, MalVal* value) {
         if (errno != 0) {
             return ERR_PARSE_NUMBER;
         }
-        if (endptr == slice.ptr) {
+        if (endptr == end) {
             *value = MalVal_new(floating, data, reader->loc);
             return OK;
         }
-    }
-    if (slice.ptr[0] == ':') {
+
+        return ERR_PARSE_NUMBER;
+    } else if (slice.ptr[0] == ':') {
         // Skip the ':'
         slice.ptr += sizeof(char);
         slice.len -= 1;
@@ -417,6 +416,7 @@ Result read_value_or_none(Reader* reader, MalVal* value) {
         return string_res;
     }
 
+    value->tag = nil;
     return try_read(reader, value, (PARSE_DELEGATE()) read_ident);
 }
 
@@ -436,7 +436,7 @@ Result read_value(Reader* reader, MalVal* value) {
 }
 
 Reader Reader_new(Intern* intern, const char* data) {
-    Location loc = {0, 0};
+    Location loc = {0, 0, 0, false};
     Reader reader = Reader_construct(intern, data, loc);
     skip_any_whitespace(&reader);
     return reader;

@@ -34,6 +34,11 @@ void Intern_free(Intern* intern) {
     free(intern->arr);
 }
 
+InternString** InternString_clone(InternString** value) {
+    (*value)->ref_count += 1;
+    return value;
+}
+
 bool slicecmp(const char* cstr, const char* slice, const size_t slicelen) {
     assert(slicelen < MAX_LOOP_SIZE);
 

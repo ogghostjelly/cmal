@@ -5,25 +5,14 @@
 #include <readline/history.h>
 #include <assert.h>
 #include "types.h"
+#include "env.h"
 #include "reader.h"
-
-const char* READ(const char* x) {
-    return x;
-}
-const char* EVAL(const char* x) {
-    return x;
-}
-const char* PRINT(const char* x) {
-    return x;
-}
-const char* rep(const char* x) {
-    return PRINT(EVAL(READ(x)));
-}
 
 int main() {
     using_history();
 
     Intern interner = Intern_construct(16);
+    Env env = Env_new(&interner);
 
     while (true) {
         char* inp = readline("user> ");
@@ -36,13 +25,13 @@ int main() {
         MalVal value;
         Result res = read_value_or_none(&reader, &value);
         if (res == OK) {
+            EVAL(&env, &value);
             mal_fprintf(stdout, &value);
             printf("\n");
         } else if (res != OK_MISSING) {
             printf("err: %s\n", Reader_errmsg(res));
         }
         MalVal_free(&value);
-        rep(inp);
         free(inp);
     }
 

@@ -64,7 +64,7 @@ bool HashMap_compare_key(MalVal* a, MalVal* b) {
     }
 }
 
-uint32_t HashMap_murmur3_value(MalVal* value, uint32_t seed) {
+uint32_t HashMap_murmur3_value(const MalVal* value, uint32_t seed) {
     switch (value->tag) {
     case string:
         String* string = &value->data.string;
@@ -90,12 +90,12 @@ uint32_t HashMap_murmur3_value(MalVal* value, uint32_t seed) {
     }
 }
 
-uint32_t HashMap_hash_key(HashMap* this, MalVal* value) {
+uint32_t HashMap_hash_key(HashMap* this, const MalVal* value) {
     uint32_t hash = HashMap_murmur3_value(value, this->seed);
     return (hash * 2654442313u) >> (64 - this->log2_capacity);
 }
 
-Bucket** HashMap_get_buck(HashMap* this, MalVal* key) {
+Bucket** HashMap_get_buck(HashMap* this, const MalVal* key) {
     assert(this->capacity < MAX_LOOP_SIZE);
     uint32_t hash = HashMap_hash_key(this, key);
 
@@ -119,7 +119,7 @@ Bucket** HashMap_get_buck(HashMap* this, MalVal* key) {
 
 void HashMap_resize(HashMap* this, size_t new_log2_capacity);
 
-Bucket** HashMap_get_or_realloc(HashMap* this, MalVal* key) {
+Bucket** HashMap_get_or_realloc(HashMap* this, const MalVal* key) {
     int i = 0;
     while (true) {
         assert(i++ < MAX_LOOP_SIZE);
@@ -151,7 +151,7 @@ void HashMap_resize(HashMap* this, size_t new_log2_capacity) {
     *this = new_map;
 }
 
-MalVal* HashMap_get(HashMap* this, MalVal* key) {
+MalVal* HashMap_get(HashMap* this, const MalVal* key) {
     Bucket** bucket_ptr = HashMap_get_or_realloc(this, key);
     Bucket* bucket = (*bucket_ptr);
     if (bucket == NULL) {

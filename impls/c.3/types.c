@@ -5,7 +5,7 @@
 #include "types.h"
 #include <stdlib.h>
 
-void mal_fmt(String* out, MalVal* value) {
+void mal_fmt(String* out, const MalVal* value) {
     switch (value->tag) {
     case string:
         const char* s = String_c_str(&value->data.string);
@@ -116,6 +116,11 @@ void mal_fmt(String* out, MalVal* value) {
     case nil:
         String_push_str(out, "nil");
         break;
+    case builtin:
+        String_push_str(out, "#<function:");
+        String_push_str(out, (*value->data.builtin.name)->key);
+        String_push(out, '>');
+        break;
     default:
         fprintf(stderr, "culprit tag id: %d\n", value->tag);
         assert(0 && "unknown tag type");
@@ -123,7 +128,7 @@ void mal_fmt(String* out, MalVal* value) {
     }
 }
 
-void mal_fprintf(FILE* stream, MalVal* value) {
+void mal_fprintf(FILE* stream, const MalVal* value) {
     String s = String_new(1);
     mal_fmt(&s, value);
     fprintf(stream, "%s", s.ptr);
@@ -134,37 +139,28 @@ const char* mal_type_name(MalValTag tag) {
     switch (tag) {
     case string:
         return "string";
-        break;
     case symbol:
         return "symbol";
-        break;
     case keyword:
         return "keyword";
-        break;
     case boolean:
         return "boolean";
-        break;
     case integer:
         return "integer";
-        break;
     case floating:
         return "floating";
-        break;
     case list:
         return "list";
-        break;
     case vector:
         return "vector";
-        break;
     case map:
         return "map";
-        break;
     case nil:
         return "nil";
-        break;
+    case builtin:
+        return "function";
     default:
         assert(0 && tag && "unknown tag type");
-        break;
     }
 }
 
@@ -201,6 +197,7 @@ void MalVal_free(MalVal* value) {
     case boolean:
     case integer:
     case floating:
+    case builtin:
         break;
     default:
         assert(0 && value->tag && "unknown tag type");
@@ -225,6 +222,12 @@ MalVal* Vector_get(Vector* list, size_t index) {
     assert(index < list->len);
     assert(list->ptr != NULL);
     return &list->ptr[index];
+}
+
+MalVal Vector_pop(Vector* list) {
+    assert(list->len > 0 && list->ptr != NULL);
+    list->len -= 1;
+    return list->ptr[list->len];
 }
 
 void Vector_push(Vector* list, MalVal value) {

@@ -20,6 +20,6 @@ HashMap HashMap_new(size_t log2_capacity);
 void HashMap_free(HashMap* value);
 
 void HashMap_insert(HashMap* this, MalVal key, MalVal value);
-MalVal* HashMap_get(HashMap* this, MalVal* key);
+MalVal* HashMap_get(HashMap* this, const MalVal* key);
 
 #endif // HASHMAP_H

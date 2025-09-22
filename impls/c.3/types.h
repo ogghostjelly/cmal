@@ -16,18 +16,20 @@ typedef enum MalValTag {
     list,
     vector,
     map,
+    builtin,
 } MalValTag;
 
 typedef struct MalVal MalVal;
 
 const char* mal_type_name(MalValTag tag);
-void mal_fmt(String* out, MalVal* value);
-void mal_fprintf(FILE* stream, MalVal* value);
+void mal_fmt(String* out, const MalVal* value);
+void mal_fprintf(FILE* stream, const MalVal* value);
 
 typedef struct Location {
     unsigned int line;
     unsigned int col;
     size_t byte_offset;
+    bool builtin;
 } Location;
 
 typedef struct Vector {
@@ -47,6 +49,15 @@ MalVal* Vector_get(Vector* list, size_t index);
 
 void Vector_push(Vector* list, MalVal value);
 
+typedef struct Env Env;
+
+typedef void (*BuiltinDelegate)(Env* env, List* args, MalVal* ret);
+
+typedef struct Builtin {
+    BuiltinDelegate fptr;
+    InternString** name;
+} Builtin;
+
 typedef union MalValData {
     String string;
     InternString** symbol;
@@ -57,9 +68,9 @@ typedef union MalValData {
     Vector list;
     Vector vector;
     struct HashMap* map;
+    Builtin builtin;
 
-    /*Func(Option<String>, fn(&Env, MalArgs) -> MalRet),
-      MalFunc {
+    /*MalFunc {
           name: Option<String>,
           outer: Env,
           binds: Rc<Vec<String>>,
@@ -77,6 +88,7 @@ struct MalVal {
 
 MalVal MalVal_new(MalValTag tag, MalValData data, Location loc);
 void MalVal_free(MalVal* value);
+MalVal Vector_pop(Vector* list);
 
 #include "hashmap.h"
 
