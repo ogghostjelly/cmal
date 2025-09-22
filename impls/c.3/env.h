@@ -9,6 +9,6 @@ typedef struct Env {
 } Env;
 
 Env Env_new(Intern* interner);
-void EVAL(Env* this, MalVal* value);
+Result EVAL(Env* this, MalVal* value);
 
 #endif // ENV_H

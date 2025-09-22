@@ -39,7 +39,7 @@ int main() {
             mal_fprintf(stdout, &value);
             printf("\n");
         } else if (res != OK_MISSING) {
-            printf("err: %s\n", Reader_errmsg(res));
+            printf("err: %s\n", mal_errmsg(res));
         }
         MalVal_free(&value);
         rep(inp);

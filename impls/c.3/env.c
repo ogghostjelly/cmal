@@ -7,15 +7,13 @@ void Env_set(Env* this, MalVal key, MalVal value) {
     return HashMap_insert(this->map, key, value);
 }
 
-MalVal* Env_get(Env* this, const MalVal* key) {
+Result Env_get(Env* this, const MalVal* key, MalVal* ret) {
     MalVal* value = HashMap_get(this->map, key);
     if (value == NULL) {
-        MalVal* x = malloc(sizeof(MalVal));
-        x->loc = key->loc;
-        x->tag = nil;
-        return x;
+        return ERR_SYMBOL_NOT_FOUND;
     }
-    return value;
+    *ret = *value;
+    return OK;
 }
 
 void mkbuiltin(Env* this, const char* name, BuiltinDelegate fptr) {
@@ -95,17 +93,19 @@ MATH(sub, -)
 MATH(mul, *)
 MATH(div, /)
 
-void EVAL(Env* this, MalVal* value) {
+Result EVAL(Env* this, MalVal* value) {
     switch (value->tag) {
     case symbol:
-        *value = *Env_get(this, value);
-        break;
+        return Env_get(this, value, value);
     case list:
         List* list = &value->data.list;
         if (list->len != 0) {
             assert(list->len < MAX_LOOP_SIZE);
             for (int i = list->len - 1; i >= 0; i--) {
-                EVAL(this, &list->ptr[i]);
+                Result res = EVAL(this, &list->ptr[i]);
+                if (res != OK) {
+                    return res;
+                }
             }
 
             MalVal fn = Vector_pop(list);
@@ -113,18 +113,24 @@ void EVAL(Env* this, MalVal* value) {
 
             fn.data.builtin.fptr(this, list, value);
         }
-        break;
+        return OK;
     case vector:
         Vector* vector = &value->data.vector;
         if (vector->len != 0) {
             assert(vector->len < MAX_LOOP_SIZE);
             for (int i = 0; i < vector->len; i++) {
-                EVAL(this, &vector->ptr[i]);
+                Result res = EVAL(this, &vector->ptr[i]);
+                if (res != OK) {
+                    return res;
+                }
             }
         }
-        break;
+        return OK;
     case map:
+        // NOTE: We need to create a whole new hashmap because when we update
+        // the keys it needs to rehash everything!
         HashMap* map = value->data.map;
+        HashMap new_map = HashMap_new(value->data.map->log2_capacity);
         assert(map->capacity < MAX_LOOP_SIZE);
         for (int i = 0; i < map->capacity; i++) {
             Bucket* bucket = map->arr[i];
@@ -132,10 +138,19 @@ void EVAL(Env* this, MalVal* value) {
                 continue;
             }
 
-            EVAL(this, &bucket->key);
-            EVAL(this, &bucket->value);
+            Result kres = EVAL(this, &bucket->key);
+            if (kres != OK) {
+                return kres;
+            }
+            Result vres = EVAL(this, &bucket->value);
+            if (vres != OK) {
+                return vres;
+            }
+
+            HashMap_insert(&new_map, bucket->key, bucket->value);
         }
-        break;
+        *value->data.map = new_map;
+        return OK;
     case builtin:
     case nil:
     case string:
@@ -143,8 +158,11 @@ void EVAL(Env* this, MalVal* value) {
     case boolean:
     case integer:
     case floating:
-        break;
+        return OK;
+    default:
+        assert(0 && "eval: unknown type");
     }
+    assert(0 && "unreachable");
 }
 
 Env Env_new(Intern* interner) {

@@ -36,7 +36,7 @@ void HashMap_free(HashMap* value) {
     free(value->arr);
 }
 
-bool HashMap_compare_key(MalVal* a, MalVal* b) {
+bool HashMap_compare_key(const MalVal* a, const MalVal* b) {
     if (a->tag != b->tag) {
         return false;
     }

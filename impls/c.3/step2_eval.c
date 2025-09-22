@@ -25,11 +25,15 @@ int main() {
         MalVal value;
         Result res = read_value_or_none(&reader, &value);
         if (res == OK) {
-            EVAL(&env, &value);
-            mal_fprintf(stdout, &value);
-            printf("\n");
+            Result res = EVAL(&env, &value);
+            if (res == OK) {
+                mal_fprintf(stdout, &value);
+                printf("\n");
+            } else {
+                printf("err: %s\n", mal_errmsg(res));
+            }
         } else if (res != OK_MISSING) {
-            printf("err: %s\n", Reader_errmsg(res));
+            printf("err: %s\n", mal_errmsg(res));
         }
         MalVal_free(&value);
         free(inp);

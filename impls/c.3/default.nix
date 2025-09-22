@@ -13,7 +13,7 @@ stdenv.mkDerivation {
             reader.c types.c \
             config.c heap_string.c \
             intern.c murmur3.c \
-            hashmap.c \
+            hashmap.c result.c \
             env.c \
             -o ${step} 
     '';

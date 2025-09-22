@@ -4,6 +4,7 @@
 #include "intern.h"
 #include "heap_string.h"
 #include "config.h"
+#include "result.h"
 
 typedef enum MalValTag {
     nil,
